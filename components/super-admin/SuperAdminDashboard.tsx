@@ -982,95 +982,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
             </div>
           </div>
 
-          {/* Group 2: Store Master & Products */}
-          <div>
-            <div
-              style={{
-                fontSize: "10px",
-                fontWeight: 800,
-                color: isLight ? "#94a3b8" : "#64748b",
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                padding: "0 10px 6px",
-              }}
-            >
-              Master Catalog &amp; KDS
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-              <a
-                href="/admin/products"
-                className={`super-nav-btn ${isLight ? "super-nav-light-default" : "super-nav-dark-default"}`}
-                style={{ textDecoration: "none" }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <span className="nav-icon" style={{ display: "flex" }}>
-                    <Pizza size={18} />
-                  </span>
-                  <span>Global Products</span>
-                </div>
-                <ArrowUpRight size={13} style={{ opacity: 0.5 }} />
-              </a>
-
-              <a
-                href="/admin/categories"
-                className={`super-nav-btn ${isLight ? "super-nav-light-default" : "super-nav-dark-default"}`}
-                style={{ textDecoration: "none" }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <span className="nav-icon" style={{ display: "flex" }}>
-                    <Tags size={18} />
-                  </span>
-                  <span>Menu Categories</span>
-                </div>
-                <ArrowUpRight size={13} style={{ opacity: 0.5 }} />
-              </a>
-
-              <a
-                href="/admin/orders"
-                className={`super-nav-btn ${isLight ? "super-nav-light-default" : "super-nav-dark-default"}`}
-                style={{ textDecoration: "none" }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <span className="nav-icon" style={{ display: "flex" }}>
-                    <ShoppingBag size={18} />
-                  </span>
-                  <span>Live Store Orders</span>
-                </div>
-                <ArrowUpRight size={13} style={{ opacity: 0.5 }} />
-              </a>
-
-              <a
-                href="/admin/kitchen"
-                className={`super-nav-btn ${isLight ? "super-nav-light-default" : "super-nav-dark-default"}`}
-                style={{ textDecoration: "none" }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <span className="nav-icon" style={{ display: "flex" }}>
-                    <ChefHat size={18} />
-                  </span>
-                  <span>Kitchen Display (KDS)</span>
-                </div>
-                <ArrowUpRight size={13} style={{ opacity: 0.5 }} />
-              </a>
-
-              <a
-                href="/admin/sole-what"
-                className={`super-nav-btn ${isLight ? "super-nav-light-default" : "super-nav-dark-default"}`}
-                style={{ textDecoration: "none" }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <span className="nav-icon" style={{ display: "flex", color: "#10b981" }}>
-                    <MessageSquare size={18} />
-                  </span>
-                  <span>Sole-What</span>
-                </div>
-                <ArrowUpRight size={13} style={{ opacity: 0.5 }} />
-              </a>
-            </div>
-          </div>
-
-          {/* Group 3: Platform & Hardware */}
+          {/* Group 2: Terminals & Integration */}
           <div>
             <div
               style={{
@@ -1121,30 +1033,6 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 >
                   SYNC
                 </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("schema");
-                  setMobileMenuOpen(false);
-                }}
-                className={`super-nav-btn ${
-                  activeTab === "schema"
-                    ? isLight
-                      ? "super-nav-light-active"
-                      : "super-nav-dark-active"
-                    : isLight
-                    ? "super-nav-light-default"
-                    : "super-nav-dark-default"
-                }`}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <span className="nav-icon" style={{ display: "flex" }}>
-                    <Database size={18} />
-                  </span>
-                  <span>Database Schema</span>
-                </div>
               </button>
             </div>
           </div>
@@ -3532,8 +3420,9 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     <span>Download POS Setup (v1.8.26.exe)</span>
                   </a>
 
-                  <a
-                    href="/admin/products"
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("schema")}
                     style={{
                       display: "inline-flex",
                       alignItems: "center",
@@ -3545,12 +3434,12 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       color: isLight ? "#0f172a" : "#ffffff",
                       fontSize: "13px",
                       fontWeight: 800,
-                      textDecoration: "none",
+                      cursor: "pointer",
                     }}
                   >
-                    <Pizza size={15} className="text-orange-500" />
-                    <span>Manage Global Products Menu</span>
-                  </a>
+                    <Database size={15} className="text-indigo-400" />
+                    <span>View SQL Migration Schema</span>
+                  </button>
                 </div>
               </div>
             </div>

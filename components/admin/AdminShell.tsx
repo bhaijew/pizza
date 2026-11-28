@@ -80,10 +80,6 @@ const Palette = ({ className, size = 16 }: { className?: string; size?: number }
   </svg>
 );
 
-const SoleWhatNavIcon = ({ className, size = 18 }: { className?: string; size?: number }) => (
-  <SoleWhatLogo size={size} variant="shield" showGlow={false} className={className} />
-);
-
 interface AdminShellProps {
   children: React.ReactNode;
   shopName?: string;
@@ -135,11 +131,6 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Kitchen Display (KDS)",
         href: "/admin/kitchen",
         icon: ChefHat,
-      },
-      {
-        label: "Sole-What",
-        href: "/admin/sole-what",
-        icon: SoleWhatNavIcon,
       },
       {
         label: "Delivery Riders",
