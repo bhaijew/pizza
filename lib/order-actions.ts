@@ -211,6 +211,21 @@ export async function placeCustomerOrder(input: CreateOrderInput): Promise<{
     // Guarantees zero cross-shop collisions across web menu, POS & FloDesktop
     // -------------------------------------------------------------
     async function getNextOrderNumber(shopId: number | null): Promise<{ seq: number; num: string; prefix: string }> {
+      try {
+        const { data: rpcNum, error: rpcErr } = await (supabase as any).rpc("get_next_unified_order_number", {
+          p_shop_id: shopId,
+          p_source: "web"
+        });
+        if (!rpcErr && rpcNum && typeof rpcNum === "string") {
+          const match = rpcNum.match(/(\d+)$/);
+          const seq = match ? parseInt(match[1], 10) : 1;
+          const prefix = rpcNum.replace(/\d+$/, "");
+          return { seq, num: rpcNum, prefix };
+        }
+      } catch (e) {
+        console.warn("[getNextOrderNumber RPC fallback]", e);
+      }
+
       let shopCode = "main";
       if (shopId) {
         try {
