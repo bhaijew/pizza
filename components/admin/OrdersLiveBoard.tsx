@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import OrderCustomerEditModal from "@/components/admin/OrderCustomerEditModal";
 import ThermalDualPrintModal from "@/components/admin/ThermalDualPrintModal";
+import WhatsAppSlipModal from "@/components/admin/WhatsAppSlipModal";
 import type { DeliveryRider } from "@/lib/admin-actions";
 import AudioNotificationController, {
   playAlertChime,
@@ -122,6 +123,7 @@ function getCleanCustomerNote(notes?: string | null) {
     .replace(/\[RECREATED:[^\]]*\]/gi, "")
     .replace(/\[DINE-IN:[^\]]*\]/gi, "")
     .replace(/\[REVIEW_PROMPT_SENT\]/gi, "")
+    .replace(/\[SLIP_SENT\]/gi, "")
     .replace(/TOKEN:\s*[A-Za-z0-9-]+/gi, "")
     .trim();
 }
@@ -222,6 +224,8 @@ export default function OrdersLiveBoard({
   // Thermal Printing state
   const [printingOrder, setPrintingOrder] = useState<Order | null>(null);
   const [printTab, setPrintTab] = useState<"counter" | "kitchen" | "dual">("dual");
+  // Manual WhatsApp Slip Image Modal state
+  const [slipModalOrder, setSlipModalOrder] = useState<Order | null>(null);
   const [copiedKdsLink, setCopiedKdsLink] = useState(false);
   const [editingFeeOrderId, setEditingFeeOrderId] = useState<number | null>(null);
   const [feeInput, setFeeInput] = useState<string>("");
@@ -1478,6 +1482,25 @@ export default function OrdersLiveBoard({
                           <span>⭐ Review Sent</span>
                         </span>
                       )}
+                      {order.notes?.includes("[SLIP_SENT]") && (
+                        <span
+                          style={{
+                            padding: "1px 6px",
+                            borderRadius: "3px",
+                            fontSize: "9.5px",
+                            fontWeight: 800,
+                            background: "#f0fdf4",
+                            color: "#15803d",
+                            border: "1px solid #86efac",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "3px",
+                          }}
+                          title="Real receipt slip image was sent to customer on WhatsApp"
+                        >
+                          <span>🧾 Slip Sent</span>
+                        </span>
+                      )}
                     </div>
                     <div style={{ fontSize: "10.5px", color: "#64748b" }}>
                       {new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {new Date(order.created_at).toLocaleDateString()}
@@ -2598,6 +2621,39 @@ export default function OrdersLiveBoard({
                       )}
                     </div>
 
+                    {/* ROW 1.5: Manual WhatsApp Receipt Slip Image Button */}
+                    <button
+                      type="button"
+                      onClick={() => setSlipModalOrder(order)}
+                      style={{
+                        width: "100%",
+                        height: "30px",
+                        borderRadius: "6px",
+                        background: order.notes?.includes("[SLIP_SENT]")
+                          ? "#f0fdf4"
+                          : "linear-gradient(135deg, #16a34a 0%, #15803d 100%)",
+                        color: order.notes?.includes("[SLIP_SENT]") ? "#15803d" : "#ffffff",
+                        fontSize: "11px",
+                        fontWeight: 800,
+                        border: order.notes?.includes("[SLIP_SENT]") ? "1px solid #86efac" : "none",
+                        cursor: "pointer",
+                        boxShadow: order.notes?.includes("[SLIP_SENT]")
+                          ? "none"
+                          : "0 2px 4px rgba(22, 163, 74, 0.2)",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "5px",
+                        whiteSpace: "nowrap",
+                        padding: "0 8px",
+                        transition: "all 0.15s ease",
+                      }}
+                      className="hover:brightness-105 active:scale-[0.98]"
+                      title="Preview & send real order slip PNG image to customer on WhatsApp"
+                    >
+                      <span>{order.notes?.includes("[SLIP_SENT]") ? "✓ Slip Sent (Send Again)" : "🧾 Send Slip on WhatsApp"}</span>
+                    </button>
+
                     {/* ROW 2: Utility Toolbelt (Cancel, Delete) */}
                     <div
                       style={{
@@ -2717,6 +2773,37 @@ export default function OrdersLiveBoard({
           );
         }}
       />
+
+      {/* ─── MANUAL WHATSAPP ORDER SLIP IMAGE MODAL ─────────────────── */}
+      {slipModalOrder && (
+        <WhatsAppSlipModal
+          order={slipModalOrder}
+          shopInfo={{
+            id: shopId,
+            name: shopName,
+            address: shopAddress,
+            phone: shopPhone,
+            currencySymbol: currencySymbol,
+          }}
+          onClose={() => setSlipModalOrder(null)}
+          onSent={(sentOrderId) => {
+            setOrders((prev) =>
+              prev.map((o) =>
+                o.id === sentOrderId
+                  ? {
+                      ...o,
+                      notes: o.notes?.includes("[SLIP_SENT]")
+                        ? o.notes
+                        : o.notes
+                        ? `${o.notes} [SLIP_SENT]`
+                        : "[SLIP_SENT]",
+                    }
+                  : o
+              )
+            );
+          }}
+        />
+      )}
 
       {/* ─── THERMAL DUAL PRINT MODAL (COUNTER RECEIPT + KITCHEN KOT) ── */}
       {printingOrder && (
