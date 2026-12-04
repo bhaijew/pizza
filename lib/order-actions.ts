@@ -211,21 +211,6 @@ export async function placeCustomerOrder(input: CreateOrderInput): Promise<{
     // Guarantees zero cross-shop collisions across web menu, POS & FloDesktop
     // -------------------------------------------------------------
     async function getNextOrderNumber(shopId: number | null): Promise<{ seq: number; num: string; prefix: string }> {
-      try {
-        const { data: rpcNum, error: rpcErr } = await (supabase as any).rpc("get_next_unified_order_number", {
-          p_shop_id: shopId,
-          p_source: "web"
-        });
-        if (!rpcErr && rpcNum && typeof rpcNum === "string") {
-          const match = rpcNum.match(/(\d+)$/);
-          const seq = match ? parseInt(match[1], 10) : 1;
-          const prefix = rpcNum.replace(/\d+$/, "");
-          return { seq, num: rpcNum, prefix };
-        }
-      } catch (e) {
-        console.warn("[getNextOrderNumber RPC fallback]", e);
-      }
-
       let shopCode = "main";
       if (shopId) {
         try {
@@ -276,8 +261,8 @@ export async function placeCustomerOrder(input: CreateOrderInput): Promise<{
         dateCode = `${day}${month}`;
       }
 
-      // Prefix includes -W for Web / Online Menu orders so offline POS counter orders (-0001) never collide
-      const prefix = `ORD-${shopCode}${dateCode}-W`;
+      // Prefix includes -W- for Web / Online Menu orders so DB trigger tags it as -W- in unified sequence
+      const prefix = `ORD-${shopCode}${dateCode}-W-`;
 
       let query = supabase
         .from("orders")
@@ -316,11 +301,12 @@ export async function placeCustomerOrder(input: CreateOrderInput): Promise<{
       tokenNumber = `TK-${String(nextSeq).padStart(2, "0")}`;
     }
 
-    // Build base notes with metadata
+    // Build base notes with metadata — route all Online Menu orders to Admin Verify queue first
     let enrichedNotes = input.notes?.trim() || "";
+    enrichedNotes = `[ONLINE_MENU: AWAITING_VERIFICATION] ${enrichedNotes}`.trim();
 
     if (input.order_type === "dine_in" && tableNumber) {
-      enrichedNotes = `[DINE-IN: Table ${tableNumber} | TOKEN: ${tokenNumber}] ${enrichedNotes}`.trim();
+      enrichedNotes = `[DINE-IN: Table ${tableNumber} | VERIFY TOKEN: ${tokenNumber}] ${enrichedNotes}`.trim();
     } else if (input.order_type === "takeaway" && tokenNumber) {
       enrichedNotes = `[TAKEAWAY: Token ${tokenNumber}] ${enrichedNotes}`.trim();
     } else if (input.order_type === "delivery") {
@@ -348,8 +334,8 @@ export async function placeCustomerOrder(input: CreateOrderInput): Promise<{
       discount_amount: discountAmount,
       promo_code: input.promo_code || null,
       points_redeemed: input.points_redeemed || 0,
-      is_verified: true,
-      source: "app",
+      is_verified: false,
+      source: "online_menu",
     };
 
     // Attempt insertion with up to 3 automatic concurrency conflict retries
@@ -357,8 +343,11 @@ export async function placeCustomerOrder(input: CreateOrderInput): Promise<{
     let insertSuccess = false;
 
     for (let attempt = 1; attempt <= 3; attempt++) {
-      let insertRes = await supabase.from("orders").insert(orderPayload);
+      let insertRes = await supabase.from("orders").insert(orderPayload).select("order_number").maybeSingle();
       error = insertRes.error;
+      if (!error && insertRes.data?.order_number) {
+        orderNumber = insertRes.data.order_number;
+      }
 
       // Fallback if newly migrated columns don't exist in Supabase yet
       if (error && (error.message?.includes("is_verified") || error.message?.includes("source") || error.message?.includes("delivery_address") || error.message?.includes("delivery_fee") || error.message?.includes("order_type") || error.message?.includes("table_number") || error.message?.includes("token_number") || error.message?.includes("shop_id") || error.message?.includes("discount_amount") || error.message?.includes("promo_code"))) {
@@ -374,8 +363,11 @@ export async function placeCustomerOrder(input: CreateOrderInput): Promise<{
         if (!error.message.includes("shop_id") && targetShopId) {
           fallbackPayload.shop_id = targetShopId;
         }
-        const fallbackRes = await supabase.from("orders").insert(fallbackPayload);
+        const fallbackRes = await supabase.from("orders").insert(fallbackPayload).select("order_number").maybeSingle();
         error = fallbackRes.error;
+        if (!error && fallbackRes.data?.order_number) {
+          orderNumber = fallbackRes.data.order_number;
+        }
       }
 
       // Check for duplicate key / unique collision
