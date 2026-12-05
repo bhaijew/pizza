@@ -10,7 +10,7 @@
  * - Dynamic Category Filter Pills in the Table
  * - Financial KPIs & Daily Closing Integration
  */
-import { useState, useTransition, useMemo } from "react";
+import { useState, useTransition, useMemo, useEffect } from "react";
 import type { Expense, ExpenseFolder } from "@/types/menu";
 import {
   createExpense,
@@ -18,6 +18,121 @@ import {
   createExpenseFolder,
   deleteExpenseFolder,
 } from "@/lib/admin-actions";
+
+/* ─── Crisp Professional Vector Icons (Zero Blurry Emojis) ─── */
+const IconSvg = ({
+  size = 15,
+  className = "",
+  children,
+}: {
+  size?: number;
+  className?: string;
+  children: React.ReactNode;
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    style={{ flexShrink: 0 }}
+  >
+    {children}
+  </svg>
+);
+
+const FolderIcon = ({ size = 15, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
+  </IconSvg>
+);
+
+const FolderPlusIcon = ({ size = 15, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <path d="M12 10v6" />
+    <path d="M9 13h6" />
+    <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+  </IconSvg>
+);
+
+const LayersIcon = ({ size = 15, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <polygon points="12 2 2 7 12 12 22 7 12 2" />
+    <polyline points="2 17 12 22 22 17" />
+    <polyline points="2 12 12 17 22 12" />
+  </IconSvg>
+);
+
+const FileTextIcon = ({ size = 15, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+    <polyline points="14 2 14 8 20 8" />
+    <line x1="16" y1="13" x2="8" y2="13" />
+    <line x1="16" y1="17" x2="8" y2="17" />
+  </IconSvg>
+);
+
+const PrinterIcon = ({ size = 14, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <polyline points="6 9 6 2 18 2 18 9" />
+    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+    <rect x="6" y="14" width="12" height="8" />
+  </IconSvg>
+);
+
+const TrashIcon = ({ size = 14, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <polyline points="3 6 5 6 21 6" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+  </IconSvg>
+);
+
+const InfoIcon = ({ size = 14, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" y1="16" x2="12" y2="12" />
+    <line x1="12" y1="8" x2="12.01" y2="8" />
+  </IconSvg>
+);
+
+const ClockIcon = ({ size = 13, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
+  </IconSvg>
+);
+
+const PlusIcon = ({ size = 14, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <line x1="12" y1="5" x2="12" y2="19" />
+    <line x1="5" y1="12" x2="19" y2="12" />
+  </IconSvg>
+);
+
+const CloseIcon = ({ size = 14, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </IconSvg>
+);
+
+const SearchIcon = ({ size = 14, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </IconSvg>
+);
+
+const WalletIcon = ({ size = 20, className = "" }: { size?: number; className?: string }) => (
+  <IconSvg size={size} className={className}>
+    <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+    <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+  </IconSvg>
+);
 
 interface ExpenseManagerProps {
   initialExpenses: Expense[];
@@ -123,7 +238,53 @@ export default function ExpenseManager({
   const [showNewFolderInput, setShowNewFolderInput] = useState(false);
   const [newFolderDraft, setNewFolderDraft] = useState("");
   const [folderError, setFolderError] = useState<string | null>(null);
-  const [infoExpense, setInfoExpense] = useState<Expense | null>(null);
+  const [infoPopover, setInfoPopover] = useState<{
+    expense: Expense;
+    top: number;
+    left: number;
+  } | null>(null);
+
+  const handleOpenInfoPopover = (
+    exp: Expense,
+    ev: React.MouseEvent<HTMLButtonElement>
+  ) => {
+    ev.stopPropagation();
+    if (infoPopover && infoPopover.expense.id === exp.id) {
+      setInfoPopover(null);
+      return;
+    }
+    const rect = ev.currentTarget.getBoundingClientRect();
+    const popW = 248;
+    const popH = 148;
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 768;
+
+    let left = rect.right - popW;
+    if (left < 12) left = 12;
+    if (left + popW > vw - 12) left = vw - popW - 12;
+
+    let top = rect.bottom + 8;
+    if (top + popH > vh - 12) {
+      top = Math.max(12, rect.top - popH - 8);
+    }
+    setInfoPopover({ expense: exp, top, left });
+  };
+
+  useEffect(() => {
+    if (!infoPopover) return;
+    const onClose = () => setInfoPopover(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setInfoPopover(null);
+    };
+    window.addEventListener("scroll", onClose, true);
+    window.addEventListener("resize", onClose);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("scroll", onClose, true);
+      window.removeEventListener("resize", onClose);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [infoPopover]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
@@ -561,39 +722,45 @@ export default function ExpenseManager({
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-200">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl md:text-2xl font-black text-gray-900 uppercase tracking-tight flex items-center gap-2">
-              <span>💸</span> Expense & Cost Management
-            </h1>
-            {shopName && (
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">
-                {shopName}
-              </span>
-            )}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pb-4 border-b border-gray-200">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <WalletIcon size={20} />
           </div>
-          <p className="text-xs text-gray-500 mt-1">
-            Log shop outgoings, supplies, utilities, wages, fuel, repairs, and daily operational overheads.
-          </p>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-lg sm:text-xl md:text-2xl font-black text-slate-900 tracking-tight">
+                Expense &amp; Cost Management
+              </h1>
+              {shopName && (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">
+                  {shopName}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Log shop outgoings, group related items into folders, and track exact expense timestamps.
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
           <button
             onClick={() => handlePrintExpensesSlip()}
-            className="bg-white hover:bg-gray-50 text-gray-700 font-bold text-xs uppercase tracking-wider px-3.5 py-2.5 flex items-center justify-center gap-1.5 transition-all rounded-xl border border-gray-300 shadow-sm cursor-pointer"
+            className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs tracking-wide px-3.5 py-2.5 flex items-center justify-center gap-1.5 transition-all rounded-xl border border-slate-300 shadow-2xs cursor-pointer"
             title="Print expenses voucher slip"
           >
-            <span>🖨️</span> Print Slip
+            <PrinterIcon size={14} className="text-slate-600" />
+            <span>Print Slip</span>
           </button>
           <button
             onClick={() => handleToggleAddModal()}
             className={
               showAddModal
-                ? "bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs uppercase tracking-wider px-4 py-2.5 flex items-center justify-center gap-1.5 transition-all rounded-xl border border-gray-300 shadow-sm cursor-pointer"
-                : "bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 flex items-center justify-center gap-1.5 transition-all rounded-xl shadow-md shadow-red-500/20 hover:shadow-lg cursor-pointer"
+                ? "bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs tracking-wide px-4 py-2.5 flex items-center justify-center gap-1.5 transition-all rounded-xl border border-slate-300 shadow-2xs cursor-pointer"
+                : "bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white font-bold text-xs tracking-wide px-4 py-2.5 flex items-center justify-center gap-1.5 transition-all rounded-xl shadow-md shadow-red-500/20 hover:shadow-lg cursor-pointer"
             }
           >
-            <span className="text-base font-bold">{showAddModal ? "✕" : "＋"}</span>
+            {showAddModal ? <CloseIcon size={14} /> : <PlusIcon size={15} />}
             <span>{showAddModal ? "Close Form" : "Record Expense"}</span>
           </button>
         </div>
@@ -777,7 +944,7 @@ export default function ExpenseManager({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
                   gap: 16,
                 }}
               >
@@ -798,7 +965,7 @@ export default function ExpenseManager({
                       }}
                     >
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                        <span>📁</span>
+                        <FolderIcon size={13} className="text-amber-600" />
                         <span>Expense Folder</span>
                         <span style={{ color: "#64748b", fontWeight: 500, fontSize: 10.5 }}>(Optional — e.g. Pizza Crust)</span>
                       </span>
@@ -1384,17 +1551,19 @@ export default function ExpenseManager({
         </div>
       )}
 
-      {/* ─── EXPENSE FOLDERS SECTION (Optional Grouping e.g. Pizza Crust) ─── */}
-      <div className="bg-white border border-gray-200 rounded-xl p-3.5 shadow-sm space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-base">📁</span>
+      {/* ─── EXPENSE FOLDERS SECTION (Professional SaaS UI, 100% Mobile Responsive) ─── */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+              <FolderIcon size={16} />
+            </div>
             <div>
-              <h3 className="text-xs font-black text-gray-900 uppercase tracking-wider">
+              <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider leading-tight">
                 Expense Folders
               </h3>
-              <p className="text-[11px] text-gray-500">
-                Group related items into optional folders (e.g. Pizza Crust → Flour, Yeast, Oil).
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Organize multi-item costs into optional folders (e.g. Pizza Crust, Packaging).
               </p>
             </div>
           </div>
@@ -1406,13 +1575,13 @@ export default function ExpenseManager({
                 setFolderError(null);
                 setShowNewFolderInput(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold transition cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-2xs cursor-pointer"
             >
-              <span>＋</span>
-              <span>Add Folder</span>
+              <FolderPlusIcon size={14} />
+              <span>New Folder</span>
             </button>
           ) : (
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1.5 w-full sm:w-auto">
               <input
                 type="text"
                 autoFocus
@@ -1429,13 +1598,13 @@ export default function ExpenseManager({
                     setFolderError(null);
                   }
                 }}
-                className="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-50/40 text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                className="flex-1 sm:w-52 px-3 py-1.5 rounded-lg border border-amber-400 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
               />
               <button
                 type="button"
                 disabled={isPending}
                 onClick={handleCreateStandaloneFolder}
-                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer shrink-0"
               >
                 Create
               </button>
@@ -1445,61 +1614,86 @@ export default function ExpenseManager({
                   setShowNewFolderInput(false);
                   setFolderError(null);
                 }}
-                className="px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold cursor-pointer"
+                className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer shrink-0"
+                title="Cancel"
               >
-                ✕
+                <CloseIcon size={13} />
               </button>
             </div>
           )}
         </div>
 
         {folderError && (
-          <p className="text-[11px] font-bold text-red-600">{folderError}</p>
+          <p className="text-[11px] font-semibold text-red-600">{folderError}</p>
         )}
 
-        {/* Folder Cards Strip */}
-        <div className="flex flex-wrap gap-2">
-          {/* All Expenses Pill */}
+        {/* Responsive Folder Cards Grid */}
+        <div className="grid grid-cols-1 xs:grid-cols-2 sm:flex sm:flex-wrap gap-2">
+          {/* All Expenses Card */}
           <button
             type="button"
             onClick={() => setSelectedFolder("__ALL__")}
-            className={`px-3 py-2 rounded-lg border text-left transition cursor-pointer flex items-center gap-2 ${
+            className={`px-3.5 py-2.5 rounded-xl border text-left transition cursor-pointer flex items-center gap-2.5 sm:min-w-[165px] ${
               selectedFolder === "__ALL__"
                 ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                : "bg-gray-50 hover:bg-gray-100 text-gray-800 border-gray-200"
+                : "bg-slate-50/80 hover:bg-slate-100 text-slate-800 border-slate-200"
             }`}
           >
-            <span className="text-sm">📋</span>
-            <div>
-              <div className="text-xs font-extrabold leading-tight">All Expenses</div>
-              <div className={`text-[10px] font-mono ${selectedFolder === "__ALL__" ? "text-slate-300" : "text-gray-500"}`}>
-                {expenses.length} items &bull; {currencySymbol}{metrics.allTimeTotal.toFixed(0)}
+            <div
+              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                selectedFolder === "__ALL__"
+                  ? "bg-white/15 text-white"
+                  : "bg-white text-slate-600 border border-slate-200"
+              }`}
+            >
+              <LayersIcon size={14} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold leading-tight truncate">All Expenses</div>
+              <div
+                className={`text-[10.5px] font-mono mt-0.5 ${
+                  selectedFolder === "__ALL__" ? "text-slate-300" : "text-slate-500"
+                }`}
+              >
+                {expenses.length} items &bull; {currencySymbol}{metrics.allTimeTotal.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </div>
             </div>
           </button>
 
-          {/* Standalone (No Folder) Pill */}
+          {/* Standalone (No Folder) Card */}
           {allFolders.length > 0 && (
             <button
               type="button"
               onClick={() => setSelectedFolder("__NONE__")}
-              className={`px-3 py-2 rounded-lg border text-left transition cursor-pointer flex items-center gap-2 ${
+              className={`px-3.5 py-2.5 rounded-xl border text-left transition cursor-pointer flex items-center gap-2.5 sm:min-w-[160px] ${
                 selectedFolder === "__NONE__"
                   ? "bg-slate-800 text-white border-slate-800 shadow-sm"
-                  : "bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200"
+                  : "bg-slate-50/80 hover:bg-slate-100 text-slate-700 border-slate-200"
               }`}
             >
-              <span className="text-sm">📄</span>
-              <div>
-                <div className="text-xs font-extrabold leading-tight">No Folder</div>
-                <div className={`text-[10px] font-mono ${selectedFolder === "__NONE__" ? "text-slate-300" : "text-gray-500"}`}>
-                  {folderStats.standaloneCount} items &bull; {currencySymbol}{folderStats.standaloneTotal.toFixed(0)}
+              <div
+                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                  selectedFolder === "__NONE__"
+                    ? "bg-white/15 text-white"
+                    : "bg-white text-slate-500 border border-slate-200"
+                }`}
+              >
+                <FileTextIcon size={14} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold leading-tight truncate">No Folder</div>
+                <div
+                  className={`text-[10.5px] font-mono mt-0.5 ${
+                    selectedFolder === "__NONE__" ? "text-slate-300" : "text-slate-500"
+                  }`}
+                >
+                  {folderStats.standaloneCount} items &bull; {currencySymbol}{folderStats.standaloneTotal.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </div>
               </div>
             </button>
           )}
 
-          {/* Custom User Folders */}
+          {/* Custom Folder Cards */}
           {allFolders.map((folder) => {
             const st = folderStats.stats.get(folder.toLowerCase()) || { count: 0, total: 0 };
             const isSelected = selectedFolder.toLowerCase() === folder.toLowerCase();
@@ -1507,20 +1701,37 @@ export default function ExpenseManager({
               <div
                 key={folder}
                 onClick={() => setSelectedFolder(folder)}
-                className={`px-3 py-2 rounded-lg border transition cursor-pointer flex items-center gap-2.5 ${
+                className={`px-3.5 py-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 sm:min-w-[205px] ${
                   isSelected
                     ? "bg-amber-500 text-white border-amber-600 shadow-sm"
-                    : "bg-amber-50/70 hover:bg-amber-100/80 text-amber-950 border-amber-200"
+                    : "bg-white hover:bg-amber-50/60 text-slate-900 border-slate-200 hover:border-amber-300"
                 }`}
               >
-                <span className="text-sm">📁</span>
-                <div>
-                  <div className="text-xs font-extrabold leading-tight">{folder}</div>
-                  <div className={`text-[10px] font-mono font-bold ${isSelected ? "text-amber-100" : "text-amber-800/80"}`}>
-                    {st.count} {st.count === 1 ? "item" : "items"} &bull; {currencySymbol}{st.total.toFixed(0)}
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                      isSelected
+                        ? "bg-white/20 text-white"
+                        : "bg-amber-50 text-amber-600 border border-amber-200"
+                    }`}
+                  >
+                    <FolderIcon size={14} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold leading-tight truncate max-w-[130px]">
+                      {folder}
+                    </div>
+                    <div
+                      className={`text-[10.5px] font-mono mt-0.5 ${
+                        isSelected ? "text-amber-100" : "text-slate-500"
+                      }`}
+                    >
+                      {st.count} {st.count === 1 ? "item" : "items"} &bull; {currencySymbol}{st.total.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 ml-1">
+
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={(ev) => {
@@ -1528,14 +1739,14 @@ export default function ExpenseManager({
                       setSelectedFolder(folder);
                       handleToggleAddModal(folder);
                     }}
-                    title={`Add new expense inside "${folder}"`}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-black cursor-pointer transition ${
+                    title={`Add expense inside "${folder}"`}
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition ${
                       isSelected
                         ? "bg-white/20 hover:bg-white/30 text-white"
-                        : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                        : "bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200"
                     }`}
                   >
-                    + Add
+                    <PlusIcon size={13} />
                   </button>
                   <button
                     type="button"
@@ -1543,14 +1754,14 @@ export default function ExpenseManager({
                       ev.stopPropagation();
                       handleDeleteFolder(folder);
                     }}
-                    title={`Remove folder "${folder}" (keeps expenses)`}
-                    className={`w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold cursor-pointer transition ${
+                    title={`Delete folder "${folder}" (expenses stay safe)`}
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition ${
                       isSelected
                         ? "bg-white/15 hover:bg-red-600 text-white"
-                        : "hover:bg-red-100 text-amber-700 hover:text-red-600"
+                        : "bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-600 border border-slate-200 hover:border-red-200"
                     }`}
                   >
-                    ✕
+                    <TrashIcon size={12} />
                   </button>
                 </div>
               </div>
@@ -1558,227 +1769,289 @@ export default function ExpenseManager({
           })}
         </div>
 
-        {/* Active Folder Action Strip */}
+        {/* Active Folder Action Bar */}
         {selectedFolder !== "__ALL__" && selectedFolder !== "__NONE__" && (
-          <div className="pt-2 border-t border-amber-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 text-amber-900 font-bold">
-              <span>Viewing Folder:</span>
-              <span className="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 font-extrabold">
-                📁 {selectedFolder}
+          <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-slate-700 font-semibold">
+              <span>Active Folder:</span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold">
+                <FolderIcon size={12} />
+                <span>{selectedFolder}</span>
               </span>
             </div>
             <button
               type="button"
               onClick={() => handleToggleAddModal(selectedFolder)}
-              className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer shadow-2xs"
             >
-              ＋ Add Item to &quot;{selectedFolder}&quot;
+              <PlusIcon size={12} />
+              <span>Add Item to &quot;{selectedFolder}&quot;</span>
             </button>
           </div>
         )}
       </div>
 
       {/* Search Bar */}
-      <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex items-center justify-between gap-3">
-        <div className="flex-1">
+      <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex items-center justify-between gap-2.5">
+        <div className="flex-1 relative">
+          <SearchIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search expense description, notes, vendor, or date..."
+            placeholder="Search expense title, folder, notes, or date..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-gray-50 border border-gray-300 rounded-lg px-3.5 py-2 text-xs text-gray-900 placeholder-gray-400 focus:border-red-500 focus:bg-white focus:outline-none transition-colors"
+            className="w-full bg-slate-50 border border-slate-300 rounded-lg pl-9 pr-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-red-500 focus:bg-white focus:outline-none transition-colors"
           />
         </div>
         {searchQuery && (
           <button
             onClick={() => setSearchQuery("")}
-            className="text-xs font-bold text-gray-500 hover:text-gray-800 px-2.5 py-1.5 rounded-lg bg-gray-100 cursor-pointer"
+            className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg bg-slate-100 cursor-pointer shrink-0"
           >
             Clear
           </button>
         )}
       </div>
 
-      {/* Expenses Table */}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+      {/* Expenses List (Desktop Table + Mobile Responsive Cards) */}
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
         {filteredExpenses.length === 0 ? (
-          <div className="p-12 text-center">
-            <span className="text-4xl block mb-2">🧾</span>
-            <p className="text-gray-900 font-bold text-sm">No expenses found</p>
-            <p className="text-gray-500 text-xs mt-1">
+          <div className="p-10 sm:p-12 text-center flex flex-col items-center">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+              <FileTextIcon size={22} />
+            </div>
+            <p className="text-slate-900 font-bold text-sm">No expenses found</p>
+            <p className="text-slate-500 text-xs mt-1 max-w-xs">
               Click &quot;Record Expense&quot; to log shop costs, raw materials, or bills.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 text-gray-500 uppercase tracking-wider text-[10px] border-b border-gray-200">
-                <tr>
-                  <th className="py-3 px-4 font-bold">Date</th>
-                  <th className="py-3 px-4 font-bold">Expense Title / Description</th>
-                  <th className="py-3 px-4 font-bold">Notes / Vendor / Bill #</th>
-                  <th className="py-3 px-4 font-bold text-right">Amount</th>
-                  <th className="py-3 px-4 font-bold text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {filteredExpenses.map((exp) => (
-                  <tr key={exp.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="py-3.5 px-4 font-mono text-gray-600 whitespace-nowrap">
-                      {exp.expense_date}
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-gray-900">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span>{exp.title}</span>
+          <>
+            {/* Mobile Responsive Card View (< md) */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredExpenses.map((exp) => (
+                <div key={exp.id} className="p-3.5 space-y-2.5 hover:bg-slate-50/70 transition-colors">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-slate-900 text-sm leading-snug break-words">
+                        {exp.title}
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap mt-1">
+                        <span className="text-[11px] font-mono text-slate-500">
+                          {exp.expense_date}
+                        </span>
                         {exp.folder_name && (
                           <button
                             type="button"
                             onClick={() => setSelectedFolder(exp.folder_name!)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold cursor-pointer transition"
-                            title={`Filter by folder: ${exp.folder_name}`}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold cursor-pointer"
                           >
-                            <span>📁</span>
+                            <FolderIcon size={10} />
                             <span>{exp.folder_name}</span>
                           </button>
                         )}
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-gray-600 max-w-xs truncate">
-                      {exp.notes || "—"}
-                    </td>
-                    <td className="py-3.5 px-4 font-mono font-bold text-red-600 text-right text-sm whitespace-nowrap">
+                    </div>
+                    <div className="font-mono font-black text-red-600 text-sm shrink-0">
                       {currencySymbol}
                       {Number(exp.amount).toFixed(2)}
-                    </td>
-                    <td className="py-3.5 px-4 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setInfoExpense(exp)}
-                          title="View exact date & time when this expense was added"
-                          className="w-7 h-7 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 inline-flex items-center justify-center transition-colors cursor-pointer"
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                            <circle cx="12" cy="12" r="10" />
-                            <line x1="12" y1="16" x2="12" y2="12" />
-                            <line x1="12" y1="8" x2="12.01" y2="8" />
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => handlePrintExpensesSlip([exp])}
-                          title="Print single voucher slip"
-                          className="text-gray-500 hover:text-gray-800 transition-colors p-1.5 rounded hover:bg-gray-100 cursor-pointer text-xs"
-                        >
-                          🖨️
-                        </button>
-                        <button
-                          onClick={() => handleDelete(exp.id)}
-                          disabled={isPending}
-                          title="Delete expense"
-                          className="text-gray-400 hover:text-red-600 transition-colors p-1.5 rounded hover:bg-red-50 cursor-pointer"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-      {/* ─── EXPENSE TIMESTAMP INFO MODAL (Clicked from ⓘ Icon) ─── */}
-      {infoExpense && (() => {
-        const ts = formatExactAddedTimestamp(infoExpense.created_at);
-        return (
-          <div
-            className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
-            onClick={() => setInfoExpense(null)}
-          >
-            <div
-              className="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="12" y1="16" x2="12" y2="12" />
-                      <line x1="12" y1="8" x2="12.01" y2="8" />
-                    </svg>
+                    </div>
                   </div>
-                  <span className="text-xs font-black uppercase tracking-wider">Expense Info &amp; Time</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setInfoExpense(null)}
-                  className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs font-bold cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
 
-              <div className="p-4 space-y-3 text-xs">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="text-[10px] font-bold uppercase text-slate-400">Expense Item</div>
-                  <div className="text-sm font-black text-slate-900 mt-0.5">{infoExpense.title}</div>
-                  <div className="text-base font-mono font-black text-red-600 mt-1">
-                    {currencySymbol}{Number(infoExpense.amount).toFixed(2)}
-                  </div>
-                </div>
-
-                {/* Exact Added Timestamp Highlight */}
-                <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 flex items-center justify-between">
-                    <span>🕒 Added Date &amp; Exact Time</span>
-                    {ts.relativeText && (
-                      <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9.5px] font-bold">
-                        {ts.relativeText}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-sm font-black text-slate-900 font-mono">
-                    {ts.timeText}
-                  </div>
-                  <div className="text-xs font-semibold text-blue-900">
-                    {ts.dateText} (PKT)
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="p-2.5 rounded-lg bg-gray-50 border border-gray-200">
-                    <div className="text-[10px] font-bold uppercase text-gray-400">Expense Date</div>
-                    <div className="font-mono font-bold text-gray-800 mt-0.5">{infoExpense.expense_date}</div>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200">
-                    <div className="text-[10px] font-bold uppercase text-amber-700">Folder</div>
-                    <div className="font-bold text-amber-900 mt-0.5 truncate">
-                      {infoExpense.folder_name ? `📁 ${infoExpense.folder_name}` : "Standalone"}
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <p className="text-[11px] text-slate-500 truncate flex-1">
+                      {exp.notes || "No notes"}
+                    </p>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(ev) => handleOpenInfoPopover(exp, ev)}
+                        title="Added date & time"
+                        className={`w-8 h-8 rounded-lg border inline-flex items-center justify-center transition-colors cursor-pointer ${
+                          infoPopover?.expense.id === exp.id
+                            ? "bg-blue-600 text-white border-blue-600"
+                            : "bg-blue-50/70 hover:bg-blue-100 text-blue-600 border-blue-200"
+                        }`}
+                      >
+                        <InfoIcon size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePrintExpensesSlip([exp])}
+                        title="Print voucher slip"
+                        className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 inline-flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <PrinterIcon size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(exp.id)}
+                        disabled={isPending}
+                        title="Delete expense"
+                        className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-600 border border-slate-200 hover:border-red-200 inline-flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <TrashIcon size={14} />
+                      </button>
                     </div>
                   </div>
                 </div>
+              ))}
+            </div>
 
-                {infoExpense.notes && (
-                  <div className="p-2.5 rounded-lg bg-gray-50 border border-gray-200">
-                    <div className="text-[10px] font-bold uppercase text-gray-400">Notes</div>
-                    <div className="text-gray-700 mt-0.5 whitespace-pre-wrap">{infoExpense.notes}</div>
-                  </div>
+            {/* Desktop Data Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-200">
+                  <tr>
+                    <th className="py-3 px-4 font-bold">Date</th>
+                    <th className="py-3 px-4 font-bold">Expense Title / Description</th>
+                    <th className="py-3 px-4 font-bold">Notes / Vendor / Bill #</th>
+                    <th className="py-3 px-4 font-bold text-right">Amount</th>
+                    <th className="py-3 px-4 font-bold text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredExpenses.map((exp) => (
+                    <tr key={exp.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3.5 px-4 font-mono text-slate-600 whitespace-nowrap">
+                        {exp.expense_date}
+                      </td>
+                      <td className="py-3.5 px-4 font-bold text-slate-900">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span>{exp.title}</span>
+                          {exp.folder_name && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedFolder(exp.folder_name!)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold cursor-pointer transition"
+                              title={`Filter by folder: ${exp.folder_name}`}
+                            >
+                              <FolderIcon size={10} />
+                              <span>{exp.folder_name}</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-500 max-w-xs truncate">
+                        {exp.notes || "—"}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono font-bold text-red-600 text-right text-sm whitespace-nowrap">
+                        {currencySymbol}
+                        {Number(exp.amount).toFixed(2)}
+                      </td>
+                      <td className="py-3.5 px-4 text-center">
+                        <div className="inline-flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(ev) => handleOpenInfoPopover(exp, ev)}
+                            title="View exact added time"
+                            className={`w-7 h-7 rounded-lg border inline-flex items-center justify-center transition-colors cursor-pointer ${
+                              infoPopover?.expense.id === exp.id
+                                ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                                : "bg-blue-50/70 hover:bg-blue-100 text-blue-600 border-blue-200"
+                            }`}
+                          >
+                            <InfoIcon size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handlePrintExpensesSlip([exp])}
+                            title="Print voucher slip"
+                            className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 inline-flex items-center justify-center transition-colors cursor-pointer"
+                          >
+                            <PrinterIcon size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(exp.id)}
+                            disabled={isPending}
+                            title="Delete expense"
+                            className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-600 border border-slate-200 hover:border-red-200 inline-flex items-center justify-center transition-colors cursor-pointer"
+                          >
+                            <TrashIcon size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* ─── COMPACT FLOATING INFO POPOVER (Small Dialog Box, NOT Full Popup) ─── */}
+      {infoPopover && (() => {
+        const ts = formatExactAddedTimestamp(infoPopover.expense.created_at);
+        return (
+          <>
+            {/* Invisible click-outside layer (no dark backdrop) */}
+            <div
+              className="fixed inset-0 z-[998]"
+              onClick={() => setInfoPopover(null)}
+            />
+            <div
+              style={{
+                position: "fixed",
+                top: `${infoPopover.top}px`,
+                left: `${infoPopover.left}px`,
+                width: "248px",
+                zIndex: 999,
+              }}
+              className="bg-white rounded-xl shadow-xl border border-slate-200/90 p-3 space-y-2 animate-in fade-in zoom-in-95 duration-150"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+                <div className="flex items-center gap-1.5 text-blue-600">
+                  <ClockIcon size={13} />
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider">
+                    Added Time
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {ts.relativeText && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100 text-[9.5px] font-bold">
+                      {ts.relativeText}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setInfoPopover(null)}
+                    className="w-5 h-5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-700 inline-flex items-center justify-center cursor-pointer"
+                    title="Close"
+                  >
+                    <CloseIcon size={11} />
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div className="text-sm font-mono font-black text-slate-900 leading-tight">
+                  {ts.timeText}
+                </div>
+                <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                  {ts.dateText} (PKT)
+                </div>
+              </div>
+
+              <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[10.5px] text-slate-500">
+                <span className="truncate font-semibold text-slate-700 max-w-[130px]">
+                  {infoPopover.expense.title}
+                </span>
+                {infoPopover.expense.folder_name ? (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold shrink-0">
+                    <FolderIcon size={9} />
+                    <span className="max-w-[70px] truncate">{infoPopover.expense.folder_name}</span>
+                  </span>
+                ) : (
+                  <span className="font-mono text-slate-400 shrink-0">
+                    {infoPopover.expense.expense_date}
+                  </span>
                 )}
               </div>
-
-              <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setInfoExpense(null)}
-                  className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
             </div>
-          </div>
+          </>
         );
       })()}
     </div>
