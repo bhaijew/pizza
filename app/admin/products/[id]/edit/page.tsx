@@ -39,6 +39,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
         initialProduct={product as Product}
         categories={(categories as Category[]) || []}
         currencySymbol={settings.currency_symbol || "$"}
+        costSystemEnabled={Boolean(settings.cost_system_enabled)}
       />
     </div>
   );

@@ -33,7 +33,7 @@ export default async function AdminProductsPage() {
   const [{ data: products }, { data: categories }, settings] = await Promise.all([
     prodQuery,
     catQuery,
-    fetchSettings(),
+    fetchSettings(activeShop.shopId),
   ]);
 
   return (
@@ -60,6 +60,7 @@ export default async function AdminProductsPage() {
           initialProducts={(products as Product[]) || []}
           categories={(categories as Category[]) || []}
           currencySymbol={settings.currency_symbol || "$"}
+          costSystemEnabled={Boolean(settings.cost_system_enabled)}
         />
       </Suspense>
     </div>

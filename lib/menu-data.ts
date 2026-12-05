@@ -245,6 +245,8 @@ export interface ShopSettings {
   membership_card_validity?: string;
   membership_card_perks?: string;
   membership_card_bg_image?: string;
+  // Product Cost Price & Daily Closing Cost Tracking System
+  cost_system_enabled?: boolean;
 }
 
 export const DEFAULT_SETTINGS: ShopSettings = {
@@ -296,6 +298,7 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   active_menu_template: "menu1",
   menu2_theme: "ruby_gold",
   menu2_requested_at: null,
+  cost_system_enabled: false,
 };
 
 export async function fetchShopBySlugOrId(identifier: string | number): Promise<any | null> {
@@ -420,6 +423,7 @@ export async function fetchSettings(shopId?: number | null): Promise<ShopSetting
               membership_card_validity: ff.membership_card_validity || "1 Year",
               membership_card_perks: ff.membership_card_perks || "Buy 1 Get 1 Free on all Pizzas",
               membership_card_bg_image: ff.membership_card_bg_image || DEFAULT_SETTINGS.membership_card_bg_image,
+              cost_system_enabled: Boolean(ff.cost_system_enabled),
             };
           }
         } catch {
@@ -485,6 +489,7 @@ export async function fetchSettings(shopId?: number | null): Promise<ShopSetting
               membership_card_validity: ff.membership_card_validity || "1 Year",
               membership_card_perks: ff.membership_card_perks || "Buy 1 Get 1 Free on all Pizzas",
               membership_card_bg_image: ff.membership_card_bg_image || DEFAULT_SETTINGS.membership_card_bg_image,
+              cost_system_enabled: Boolean(ff.cost_system_enabled),
             } as ShopSettings;
           }
         } catch {

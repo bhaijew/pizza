@@ -33,6 +33,12 @@ interface DailyClosingProps {
     takeawayOrdersCount: number;
     totalExpenses: number;
     netProfit: number;
+    costSystemEnabled?: boolean;
+    totalProductCost?: number;
+    grossMarginAfterCost?: number;
+    netProfitAfterCost?: number;
+    costTrackedItemsCount?: number;
+    totalSoldItemsCount?: number;
     isClosed: boolean;
     closingRecord?: any;
     orders: any[];
@@ -550,8 +556,8 @@ export default function DailyClosingManager({
         )}
       </div>
 
-      {/* KPI Financial Overview Cards: Gross, Cash Collected, Online, Expenses, Net Profit */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      {/* KPI Financial Overview Cards: Gross, Cash Collected, Online, Total Cost (if ON), Expenses, Net Profit */}
+      <div className={`grid grid-cols-2 gap-3 ${data.costSystemEnabled ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
         {/* Total Sales */}
         <div
           style={{ borderRadius: "5px" }}
@@ -607,6 +613,34 @@ export default function DailyClosingManager({
           </span>
         </div>
 
+        {/* 📦 Total Product Cost (Shown ONLY when Cost System is ON in Settings) */}
+        {data.costSystemEnabled && (
+          <div
+            style={{ borderRadius: "5px" }}
+            className="bg-amber-50/70 border border-amber-300 p-4 shadow-sm"
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-bold tracking-widest uppercase text-amber-900 mb-1">
+                📦 Total Cost
+              </p>
+              <span className="text-xs">🏷️</span>
+            </div>
+            <p className="text-2xl font-black text-amber-800">
+              {currencySymbol}
+              {(data.totalProductCost ?? 0).toFixed(2)}
+            </p>
+            <span className="text-[11px] font-semibold text-amber-800/85 block">
+              Margin: {currencySymbol}
+              {(data.grossMarginAfterCost ?? (data.totalSales - (data.totalProductCost ?? 0))).toFixed(2)}
+            </span>
+            {(data.totalSoldItemsCount ?? 0) > 0 && (
+              <span className="text-[10px] text-amber-700/80 block mt-0.5">
+                {data.costTrackedItemsCount ?? 0}/{data.totalSoldItemsCount} items priced
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Total Day Expenses */}
         <div
           style={{ borderRadius: "5px" }}
@@ -653,9 +687,15 @@ export default function DailyClosingManager({
             {currencySymbol}
             {Math.abs(data.netProfit).toFixed(2)}
           </p>
-          <span className="text-[11px] font-semibold text-gray-600">
+          <span className="text-[11px] font-semibold text-gray-600 block">
             Till Cash: {currencySymbol}{Math.max(0, (data.cashSales || data.totalSales) - data.totalExpenses).toFixed(2)}
           </span>
+          {data.costSystemEnabled && (
+            <span className="text-[10.5px] font-bold text-emerald-800 block mt-0.5">
+              After Cost: {currencySymbol}
+              {(data.netProfitAfterCost ?? (data.netProfit - (data.totalProductCost ?? 0))).toFixed(2)}
+            </span>
+          )}
         </div>
       </div>
 
@@ -846,6 +886,12 @@ export default function DailyClosingManager({
             <span>TOTAL EXPENSES:</span>
             <span>-{currencySymbol}{data.totalExpenses.toFixed(2)}</span>
           </div>
+          {data.costSystemEnabled && (
+            <div className="flex justify-between font-bold text-amber-800 pt-1">
+              <span>TOTAL PRODUCT COST:</span>
+              <span>-{currencySymbol}{(data.totalProductCost ?? 0).toFixed(2)}</span>
+            </div>
+          )}
         </div>
 
         <div className="py-4 text-center border-b border-black">
@@ -853,6 +899,12 @@ export default function DailyClosingManager({
           <p className="text-2xl font-black">
             {currencySymbol}{data.netProfit.toFixed(2)}
           </p>
+          {data.costSystemEnabled && (
+            <p className="text-[11px] font-bold mt-1">
+              NET AFTER PRODUCT COST: {currencySymbol}
+              {(data.netProfitAfterCost ?? (data.netProfit - (data.totalProductCost ?? 0))).toFixed(2)}
+            </p>
+          )}
         </div>
 
         <div className="pt-4 text-[10px] text-center">

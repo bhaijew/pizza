@@ -27,6 +27,7 @@ export default async function NewProductPage() {
       <ProductForm
         categories={(categories as Category[]) || []}
         currencySymbol={settings.currency_symbol || "$"}
+        costSystemEnabled={Boolean(settings.cost_system_enabled)}
       />
     </div>
   );

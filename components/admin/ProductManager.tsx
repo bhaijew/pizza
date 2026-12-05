@@ -3,7 +3,7 @@
 import { useState, useMemo, useTransition } from "react";
 import Link from "next/link";
 import type { Product, Category } from "@/types/menu";
-import { updateProduct, deleteProduct, quickUpdateProductPrice } from "@/lib/admin-actions";
+import { updateProduct, deleteProduct, quickUpdateProductPrice, quickUpdateProductCostPrice } from "@/lib/admin-actions";
 import {
   Plus,
   Search,
@@ -20,12 +20,14 @@ interface ProductManagerProps {
   initialProducts: Product[];
   categories: Category[];
   currencySymbol?: string;
+  costSystemEnabled?: boolean;
 }
 
 export default function ProductManager({
   initialProducts,
   categories,
   currencySymbol = "$",
+  costSystemEnabled = false,
 }: ProductManagerProps) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [isPending, startTransition] = useTransition();
@@ -39,6 +41,43 @@ export default function ProductManager({
   const [editingPriceId, setEditingPriceId] = useState<number | null>(null);
   const [tempPrice, setTempPrice] = useState<string>("");
   const [savingPriceId, setSavingPriceId] = useState<number | null>(null);
+
+  // Inline Quick Cost Price Edit State (when Cost System is ON)
+  const [editingCostId, setEditingCostId] = useState<number | null>(null);
+  const [tempCost, setTempCost] = useState<string>("");
+  const [savingCostId, setSavingCostId] = useState<number | null>(null);
+
+  const handleStartEditCost = (p: Product) => {
+    setEditingCostId(Number(p.id));
+    setTempCost(p.cost_price != null ? String(p.cost_price) : "");
+  };
+
+  const handleSaveCost = async (productId: number) => {
+    const trimmed = tempCost.trim();
+    const val = trimmed === "" ? null : parseFloat(trimmed);
+    if (val !== null && (isNaN(val) || val < 0)) {
+      alert("Please enter a valid cost price (0 or greater).");
+      return;
+    }
+    setSavingCostId(productId);
+    setProducts((prev) =>
+      prev.map((item) => (Number(item.id) === productId ? { ...item, cost_price: val } : item))
+    );
+    setEditingCostId(null);
+
+    try {
+      const res = await quickUpdateProductCostPrice(productId, val);
+      if (res?.error) {
+        alert(res.error);
+        window.location.reload();
+      }
+    } catch (err: any) {
+      alert(err?.message || "Failed to update cost price.");
+      window.location.reload();
+    } finally {
+      setSavingCostId(null);
+    }
+  };
 
   const handleStartEditPrice = (p: Product) => {
     setEditingPriceId(Number(p.id));
@@ -98,6 +137,11 @@ export default function ProductManager({
     formData.set("sort_order", String(p.sort_order ?? 0));
     formData.set("is_available", newStatus ? "true" : "false");
     formData.set("is_active", p.is_active ? "true" : "false");
+    if (p.variations) formData.set("variations", JSON.stringify(p.variations));
+    if (p.extra_toppings) formData.set("extra_toppings", JSON.stringify(p.extra_toppings));
+    formData.set("track_inventory", p.track_inventory ? "true" : "false");
+    if (p.stock_quantity != null) formData.set("stock_quantity", String(p.stock_quantity));
+    if (p.low_stock_threshold != null) formData.set("low_stock_threshold", String(p.low_stock_threshold));
 
     // Optimistic update
     setProducts((prev) =>
@@ -274,7 +318,10 @@ export default function ProductManager({
               <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f8fafc" }}>
                 <th style={{ padding: "12px 16px", color: "#475569", fontWeight: 700 }}>Item</th>
                 <th style={{ padding: "12px 16px", color: "#475569", fontWeight: 700 }}>Category</th>
-                <th style={{ padding: "12px 16px", color: "#475569", fontWeight: 700 }}>Price</th>
+                <th style={{ padding: "12px 16px", color: "#475569", fontWeight: 700 }}>{costSystemEnabled ? "Sale Price" : "Price"}</th>
+                {costSystemEnabled && (
+                  <th style={{ padding: "12px 16px", color: "#15803d", fontWeight: 700 }}>Cost Price</th>
+                )}
                 <th style={{ padding: "12px 16px", color: "#475569", fontWeight: 700 }}>Stock</th>
                 <th style={{ padding: "12px 16px", color: "#475569", fontWeight: 700 }}>Visibility</th>
                 <th style={{ padding: "12px 16px", color: "#475569", fontWeight: 700, textAlign: "right" }}>Actions</th>
@@ -444,6 +491,116 @@ export default function ProductManager({
                         </button>
                       )}
                     </td>
+
+                    {/* Cost Price with 1-Click Inline Edit (Only when Cost System is ON) */}
+                    {costSystemEnabled && (
+                      <td style={{ padding: "12px 16px" }}>
+                        {editingCostId === Number(p.id) ? (
+                          <div style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                            <span style={{ fontSize: "12px", fontWeight: 700, color: "#15803d" }}>{currencySymbol}</span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={tempCost}
+                              placeholder="Cost"
+                              onChange={(e) => setTempCost(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleSaveCost(Number(p.id));
+                                if (e.key === "Escape") setEditingCostId(null);
+                              }}
+                              autoFocus
+                              style={{
+                                width: "75px",
+                                padding: "3px 6px",
+                                borderRadius: "4px",
+                                border: "2px solid #16a34a",
+                                fontSize: "13px",
+                                fontWeight: 700,
+                                outline: "none",
+                                color: "#0f172a",
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleSaveCost(Number(p.id))}
+                              disabled={savingCostId === Number(p.id)}
+                              style={{
+                                padding: "4px",
+                                borderRadius: "4px",
+                                background: "#16a34a",
+                                color: "#fff",
+                                border: "none",
+                                cursor: "pointer",
+                                display: "inline-flex",
+                              }}
+                              title="Save cost price"
+                            >
+                              <Check size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingCostId(null)}
+                              style={{
+                                padding: "4px",
+                                borderRadius: "4px",
+                                background: "#f1f5f9",
+                                color: "#64748b",
+                                border: "1px solid #cbd5e1",
+                                cursor: "pointer",
+                                display: "inline-flex",
+                              }}
+                              title="Cancel"
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+                        ) : (
+                          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "2px" }}>
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditCost(p)}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "5px",
+                                background: p.cost_price != null ? "#f0fdf4" : "#f8fafc",
+                                border: p.cost_price != null ? "1px solid #bbf7d0" : "1px dashed #cbd5e1",
+                                borderRadius: "4px",
+                                padding: "3px 7px",
+                                cursor: "pointer",
+                                fontWeight: 700,
+                                fontSize: "12px",
+                                color: p.cost_price != null ? "#15803d" : "#64748b",
+                                transition: "all 0.15s ease",
+                              }}
+                              title="Click to enter or update Cost Price"
+                            >
+                              <span>
+                                {p.cost_price != null
+                                  ? `${currencySymbol}${Number(p.cost_price).toFixed(2)}`
+                                  : "+ Set Cost"}
+                              </span>
+                              <Edit2 size={10} style={{ opacity: 0.65 }} />
+                            </button>
+                            {p.cost_price != null && p.price != null && (
+                              <span
+                                style={{
+                                  fontSize: "10.5px",
+                                  fontWeight: 700,
+                                  color: Number(p.price) - Number(p.cost_price) >= 0 ? "#059669" : "#dc2626",
+                                  paddingLeft: "2px",
+                                }}
+                              >
+                                {Number(p.price) - Number(p.cost_price) >= 0 ? "+" : "-"}
+                                {currencySymbol}
+                                {Math.abs(Number(p.price) - Number(p.cost_price)).toFixed(0)} profit
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    )}
 
                     {/* Availability toggle */}
                     <td style={{ padding: "12px 16px" }}>

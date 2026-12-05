@@ -12,12 +12,14 @@ interface ProductFormProps {
   initialProduct?: Product | null;
   categories: Category[];
   currencySymbol?: string;
+  costSystemEnabled?: boolean;
 }
 
 export default function ProductForm({
   initialProduct,
   categories,
   currencySymbol = "$",
+  costSystemEnabled = false,
 }: ProductFormProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -36,6 +38,9 @@ export default function ProductForm({
   );
   const [price, setPrice] = useState<string>(
     initialProduct?.price != null ? String(initialProduct.price) : ""
+  );
+  const [costPrice, setCostPrice] = useState<string>(
+    initialProduct?.cost_price != null ? String(initialProduct.cost_price) : ""
   );
   const [imageUrl, setImageUrl] = useState(initialProduct?.image_url || "");
   const [description, setDescription] = useState(initialProduct?.description || "");
@@ -304,6 +309,9 @@ export default function ProductForm({
     formData.set("slug", slug);
     formData.set("category_id", categoryId);
     formData.set("price", price);
+    if (costSystemEnabled) {
+      formData.set("cost_price", costPrice.trim());
+    }
     formData.set("image_url", imageUrl);
     formData.set("description", description);
     formData.set("sort_order", sortOrder.toString());
@@ -502,7 +510,7 @@ export default function ProductForm({
 
               <div>
                 <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "6px" }}>
-                  Price ({currencySymbol}) *
+                  {costSystemEnabled ? `Sale Price (${currencySymbol}) *` : `Price (${currencySymbol}) *`}
                 </label>
                 <input
                   type="number"
@@ -522,7 +530,7 @@ export default function ProductForm({
                       setPrice(val);
                     }
                   }}
-                  placeholder="e.g. 14.99"
+                  placeholder="e.g. 300"
                   style={{
                     width: "100%",
                     padding: "10px 12px",
@@ -537,6 +545,73 @@ export default function ProductForm({
                 />
               </div>
             </div>
+
+            {/* Cost Price Field (Only visible when Cost System is ON in Settings) */}
+            {costSystemEnabled && (
+              <div
+                style={{
+                  padding: "14px",
+                  borderRadius: "6px",
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "6px", flexWrap: "wrap" }}>
+                  <label style={{ fontSize: "12px", fontWeight: 700, color: "#166534", margin: 0 }}>
+                    Cost Price / Making Cost ({currencySymbol}) <span style={{ fontWeight: 500, color: "#4d7c0f" }}>(Optional)</span>
+                  </label>
+                  {(() => {
+                    const s = parseFloat(price);
+                    const c = parseFloat(costPrice);
+                    if (!isNaN(s) && !isNaN(c) && costPrice.trim() !== "") {
+                      const diff = s - c;
+                      const pct = s > 0 ? Math.round((diff / s) * 100) : 0;
+                      const positive = diff >= 0;
+                      return (
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 800,
+                            padding: "2px 8px",
+                            borderRadius: "999px",
+                            background: positive ? "#dcfce7" : "#fee2e2",
+                            color: positive ? "#15803d" : "#b91c1c",
+                            border: positive ? "1px solid #86efac" : "1px solid #fecaca",
+                          }}
+                        >
+                          {positive ? `Profit: +${currencySymbol}${diff.toFixed(0)} (${pct}%)` : `Loss: -${currencySymbol}${Math.abs(diff).toFixed(0)}`}
+                        </span>
+                      );
+                    }
+                    return null;
+                  })()}
+                </div>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={costPrice}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => setCostPrice(e.target.value)}
+                  placeholder="e.g. 200 (leave blank if not tracked)"
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: "5px",
+                    border: "1px solid #86efac",
+                    background: "#ffffff",
+                    color: "#0f172a",
+                    fontSize: "14px",
+                    fontWeight: 600,
+                    outline: "none",
+                    boxSizing: "border-box",
+                  }}
+                />
+                <p style={{ margin: "5px 0 0", fontSize: "11px", color: "#15803d" }}>
+                  Used automatically to calculate <b>Total Product Cost</b> in Daily Closing. Leave blank if you don&apos;t want to track cost for this item.
+                </p>
+              </div>
+            )}
 
             {/* Description */}
             <div>
@@ -1073,7 +1148,7 @@ export default function ProductForm({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 140px 100px 40px",
+                  gridTemplateColumns: costSystemEnabled ? "1fr 125px 125px 80px 40px" : "1fr 140px 100px 40px",
                   gap: "12px",
                   fontSize: "11px",
                   fontWeight: 700,
@@ -1083,7 +1158,8 @@ export default function ProductForm({
                 }}
               >
                 <span>Size / Variation Name</span>
-                <span>Price ({currencySymbol})</span>
+                <span>{costSystemEnabled ? `Sale (${currencySymbol})` : `Price (${currencySymbol})`}</span>
+                {costSystemEnabled && <span style={{ color: "#15803d" }}>Cost ({currencySymbol})</span>}
                 <span style={{ textAlign: "center" }}>Default</span>
                 <span></span>
               </div>
@@ -1093,7 +1169,7 @@ export default function ProductForm({
                   key={v.id || idx}
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1fr 140px 100px 40px",
+                    gridTemplateColumns: costSystemEnabled ? "1fr 125px 125px 80px 40px" : "1fr 140px 100px 40px",
                     gap: "12px",
                     alignItems: "center",
                     padding: "8px",
@@ -1147,6 +1223,35 @@ export default function ProductForm({
                       outline: "none",
                     }}
                   />
+                  {costSystemEnabled && (
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={v.cost_price != null ? String(v.cost_price) : ""}
+                      placeholder="Cost (opt)"
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) => {
+                        const val = e.target.value.trim();
+                        if (val === "") {
+                          updateVariation(idx, "cost_price", null);
+                        } else {
+                          const parsed = parseFloat(val);
+                          updateVariation(idx, "cost_price", isNaN(parsed) ? null : parsed);
+                        }
+                      }}
+                      style={{
+                        padding: "8px 10px",
+                        borderRadius: "5px",
+                        border: "1px solid #86efac",
+                        background: "#f0fdf4",
+                        fontSize: "13px",
+                        color: "#166534",
+                        fontWeight: 600,
+                        outline: "none",
+                      }}
+                    />
+                  )}
                   <div style={{ display: "flex", justifyContent: "center" }}>
                     <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", fontSize: "12px" }}>
                       <input

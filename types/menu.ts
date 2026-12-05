@@ -22,6 +22,7 @@ export interface ProductVariation {
   id?: string;
   name: string;
   price: number;
+  cost_price?: number | null;
   is_default?: boolean;
 }
 
@@ -37,6 +38,7 @@ export interface Product {
   slug?: string | null;
   description?: string | null;
   price?: number | null;
+  cost_price?: number | null;
   image_url?: string | null;
   category_id?: string | number | null;
   is_available?: boolean | null;

@@ -913,6 +913,15 @@ export async function createProduct(
   const category_id = parseInt(formData.get("category_id") as string);
   const description = (formData.get("description") as string)?.trim() || null;
   const price = parseFloat(formData.get("price") as string);
+  const rawCostPrice = formData.get("cost_price") as string | null;
+  const parsedCostPrice =
+    rawCostPrice !== null && rawCostPrice.trim() !== ""
+      ? parseFloat(rawCostPrice)
+      : null;
+  const cost_price =
+    parsedCostPrice !== null && !isNaN(parsedCostPrice) && parsedCostPrice >= 0
+      ? Number(parsedCostPrice.toFixed(2))
+      : null;
   const image_url = (formData.get("image_url") as string)?.trim() || null;
   const sort_order = parseInt(formData.get("sort_order") as string) || 0;
   const is_available = formData.get("is_available") === "true";
@@ -947,6 +956,7 @@ export async function createProduct(
     category_id,
     description,
     price,
+    cost_price,
     image_url,
     sort_order,
     is_available,
@@ -1003,6 +1013,16 @@ export async function updateProduct(
   const category_id = parseInt(formData.get("category_id") as string);
   const description = (formData.get("description") as string)?.trim() || null;
   const price = parseFloat(formData.get("price") as string);
+  const hasCostPriceField = formData.has("cost_price");
+  const rawCostPrice = formData.get("cost_price") as string | null;
+  const parsedCostPrice =
+    rawCostPrice !== null && rawCostPrice.trim() !== ""
+      ? parseFloat(rawCostPrice)
+      : null;
+  const cost_price =
+    parsedCostPrice !== null && !isNaN(parsedCostPrice) && parsedCostPrice >= 0
+      ? Number(parsedCostPrice.toFixed(2))
+      : null;
   const image_url = (formData.get("image_url") as string)?.trim() || null;
   const sort_order = parseInt(formData.get("sort_order") as string) || 0;
   const is_available = formData.get("is_available") === "true";
@@ -1037,6 +1057,7 @@ export async function updateProduct(
     category_id,
     description,
     price,
+    ...(hasCostPriceField ? { cost_price } : {}),
     image_url,
     sort_order,
     is_available,
@@ -1117,6 +1138,43 @@ export async function quickUpdateProductPrice(
   return { error: null, success: true };
 }
 
+export async function quickUpdateProductCostPrice(
+  productId: number,
+  newCostPrice: number | null
+): Promise<{ error: string | null; success: boolean }> {
+  await requireAdmin();
+  const db = createAdminClient();
+  const activeShop = await getActiveShopContext();
+
+  if (!isServiceRoleConfigured()) {
+    return { error: SERVICE_ROLE_ERROR, success: false };
+  }
+
+  if (newCostPrice !== null && (isNaN(newCostPrice) || newCostPrice < 0)) {
+    return { error: "Please enter a valid cost price (0 or greater).", success: false };
+  }
+
+  const normalizedCost = newCostPrice === null ? null : Number(newCostPrice.toFixed(2));
+
+  let query = db
+    .from("products")
+    .update({ cost_price: normalizedCost, updated_at: new Date().toISOString() })
+    .eq("id", productId);
+
+  if (activeShop.shopId) {
+    query = query.eq("shop_id", activeShop.shopId);
+  }
+
+  const { error } = await query;
+  if (error) {
+    return { error: error.message, success: false };
+  }
+
+  invalidateAllMenuCaches();
+  revalidatePath("/admin/closing");
+  return { error: null, success: true };
+}
+
 export async function deleteProduct(id: number): Promise<{ error: string | null }> {
   await requireAdmin();
   const db = createAdminClient();
@@ -1185,6 +1243,8 @@ export async function updateSettings(
   const hero_bg_image = (formData.get("hero_bg_image") as string)?.trim() || "";
   const hero_show_pattern = formData.get("hero_show_pattern") !== "false";
   const google_review_url = (formData.get("google_review_url") as string)?.trim() || "";
+  const hasCostSystemFlag = formData.has("cost_system_enabled");
+  const cost_system_enabled = formData.get("cost_system_enabled") === "true";
 
   let slider_images: any = null;
   const rawSliderImages = formData.get("slider_images") as string;
@@ -1223,6 +1283,23 @@ export async function updateSettings(
 
   if (activeShop.shopId) {
     // Update branch in public.shops table
+    let mergedFeatureFlags: Record<string, any> | undefined = undefined;
+    if (hasCostSystemFlag) {
+      const { data: existingShopFlags } = await db
+        .from("shops")
+        .select("feature_flags")
+        .eq("id", activeShop.shopId)
+        .maybeSingle();
+      const prevFlags =
+        existingShopFlags?.feature_flags && typeof existingShopFlags.feature_flags === "object"
+          ? existingShopFlags.feature_flags
+          : {};
+      mergedFeatureFlags = {
+        ...prevFlags,
+        cost_system_enabled,
+      };
+    }
+
     const updatePayload: Record<string, any> = {
       name: shop_name,
       currency_symbol: currency_symbol,
@@ -1235,6 +1312,7 @@ export async function updateSettings(
       slider_enabled,
       slider_height_mobile,
       ...heroPayload,
+      ...(mergedFeatureFlags ? { feature_flags: mergedFeatureFlags } : {}),
     };
     if (slider_images !== null) {
       updatePayload.slider_images = slider_images;
@@ -1287,6 +1365,23 @@ export async function updateSettings(
     });
   } else {
     // Update master shop settings
+    let mergedMasterFlags: Record<string, any> | undefined = undefined;
+    if (hasCostSystemFlag) {
+      const { data: existingMasterFlags } = await db
+        .from("shop_settings")
+        .select("feature_flags")
+        .eq("id", "main")
+        .maybeSingle();
+      const prevFlags =
+        existingMasterFlags?.feature_flags && typeof existingMasterFlags.feature_flags === "object"
+          ? existingMasterFlags.feature_flags
+          : {};
+      mergedMasterFlags = {
+        ...prevFlags,
+        cost_system_enabled,
+      };
+    }
+
     const upsertPayload: Record<string, any> = {
       id: "main",
       shop_name,
@@ -1302,6 +1397,7 @@ export async function updateSettings(
       slider_enabled,
       slider_height_mobile,
       ...heroPayload,
+      ...(mergedMasterFlags ? { feature_flags: mergedMasterFlags } : {}),
     };
     if (slider_images !== null) {
       upsertPayload.slider_images = slider_images;
@@ -1344,6 +1440,8 @@ export async function updateSettings(
 
   dbCache.invalidateTag("settings", "shops");
   revalidatePath("/admin/settings");
+  revalidatePath("/admin/products");
+  revalidatePath("/admin/closing");
   revalidatePath("/admin/menu-ui");
   revalidatePath("/admin/menu-layout");
   revalidatePath("/");
@@ -3010,6 +3108,12 @@ export async function fetchDailyClosingData(targetDate?: string, skipAutoCheck =
   takeawayOrdersCount: number;
   totalExpenses: number;
   netProfit: number;
+  costSystemEnabled: boolean;
+  totalProductCost: number;
+  grossMarginAfterCost: number;
+  netProfitAfterCost: number;
+  costTrackedItemsCount: number;
+  totalSoldItemsCount: number;
   isClosed: boolean;
   closingRecord?: any;
   orders: any[];
@@ -3024,29 +3128,38 @@ export async function fetchDailyClosingData(targetDate?: string, skipAutoCheck =
   const db = createAdminClient();
   const activeShop = await getActiveShopContext();
 
-  // Retrieve shop operating shift timing (e.g. 11:00 AM to 01:00 AM Next Day)
+  // Retrieve shop operating shift timing (e.g. 11:00 AM to 01:00 AM Next Day) & cost system flag
   let openingTime = "11:00";
   let closingTime = "01:00";
+  let costSystemEnabled = false;
 
   if (activeShop.shopId) {
     const { data: sData } = await db
       .from("shops")
-      .select("opening_time, closing_time")
+      .select("opening_time, closing_time, feature_flags")
       .eq("id", activeShop.shopId)
       .maybeSingle();
     if (sData) {
       if (sData.opening_time) openingTime = sData.opening_time;
       if (sData.closing_time) closingTime = sData.closing_time;
+      const ff = (sData as any).feature_flags;
+      if (ff && typeof ff === "object") {
+        costSystemEnabled = Boolean(ff.cost_system_enabled);
+      }
     }
   } else {
     const { data: stData } = await db
       .from("shop_settings")
-      .select("opening_time, closing_time")
+      .select("opening_time, closing_time, feature_flags")
       .eq("id", "main")
       .maybeSingle();
     if (stData) {
       if (stData.opening_time) openingTime = stData.opening_time;
       if (stData.closing_time) closingTime = stData.closing_time;
+      const ff = (stData as any).feature_flags;
+      if (ff && typeof ff === "object") {
+        costSystemEnabled = Boolean(ff.cost_system_enabled);
+      }
     }
   }
 
@@ -3161,6 +3274,122 @@ export async function fetchDailyClosingData(targetDate?: string, skipAutoCheck =
   const totalExpenses = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   const netProfit = totalSales - totalExpenses;
 
+  // Calculate Total Product Cost across sold order items when Cost System is ON
+  let totalProductCost = 0;
+  let costTrackedItemsCount = 0;
+  let totalSoldItemsCount = 0;
+
+  if (costSystemEnabled && validOrders.length > 0) {
+    try {
+      let prodCostQuery = db
+        .from("products")
+        .select("id, name, cost_price, variations");
+
+      if (activeShop.shopId) {
+        prodCostQuery = prodCostQuery.eq("shop_id", activeShop.shopId);
+      } else {
+        prodCostQuery = prodCostQuery.is("shop_id", null);
+      }
+
+      const { data: shopProducts } = await prodCostQuery;
+      const prodById = new Map<string, any>();
+      const prodByName = new Map<string, any>();
+
+      for (const prod of shopProducts || []) {
+        prodById.set(String(prod.id), prod);
+        if (prod.name) {
+          prodByName.set(String(prod.name).trim().toLowerCase(), prod);
+        }
+      }
+
+      for (const o of validOrders) {
+        let parsedItems: any[] = [];
+        if (Array.isArray(o.items)) {
+          parsedItems = o.items;
+        } else if (typeof o.items === "string") {
+          try {
+            parsedItems = JSON.parse(o.items);
+          } catch {
+            parsedItems = [];
+          }
+        }
+
+        for (const it of parsedItems) {
+          const qty = Number(it?.qty ?? it?.quantity ?? 1) || 1;
+          totalSoldItemsCount += qty;
+
+          // Match product by id first, fallback to normalized product name
+          let matchedProd: any = null;
+          const rawId = it?.product_id ?? it?.id;
+          if (rawId != null && prodById.has(String(rawId))) {
+            matchedProd = prodById.get(String(rawId));
+          } else {
+            const rawName = String(it?.name || it?.product_name || it?.title || "")
+              .trim()
+              .toLowerCase();
+            if (rawName && prodByName.has(rawName)) {
+              matchedProd = prodByName.get(rawName);
+            }
+          }
+
+          if (!matchedProd) continue;
+
+          // Check variation-specific cost_price first if item has a variation
+          let unitCost: number | null = null;
+          const rawVar =
+            it?.selectedVariation ||
+            it?.selected_variation ||
+            it?.variant_selection ||
+            it?.variation ||
+            it?.variant ||
+            it?.size;
+          const varName = (
+            typeof rawVar === "object" && rawVar !== null
+              ? rawVar.name || ""
+              : String(rawVar || "")
+          )
+            .trim()
+            .toLowerCase();
+
+          if (varName && Array.isArray(matchedProd.variations)) {
+            const matchedVar = matchedProd.variations.find(
+              (v: any) => String(v?.name || "").trim().toLowerCase() === varName
+            );
+            if (
+              matchedVar &&
+              matchedVar.cost_price !== null &&
+              matchedVar.cost_price !== undefined &&
+              matchedVar.cost_price !== "" &&
+              !isNaN(Number(matchedVar.cost_price))
+            ) {
+              unitCost = Number(matchedVar.cost_price);
+            }
+          }
+
+          // Fallback to base product cost_price if variation cost isn't set
+          if (
+            unitCost === null &&
+            matchedProd.cost_price !== null &&
+            matchedProd.cost_price !== undefined &&
+            !isNaN(Number(matchedProd.cost_price))
+          ) {
+            unitCost = Number(matchedProd.cost_price);
+          }
+
+          if (unitCost !== null && unitCost >= 0) {
+            totalProductCost += unitCost * qty;
+            costTrackedItemsCount += qty;
+          }
+        }
+      }
+    } catch (costErr) {
+      console.warn("[fetchDailyClosingData product cost calc warning]", costErr);
+    }
+  }
+
+  const grossMarginAfterCost = totalSales - totalProductCost;
+  const netProfitAfterCost = totalSales - totalProductCost - totalExpenses;
+
   return {
     date: dateStr,
     totalOrders: validOrders.length,
@@ -3176,6 +3405,12 @@ export async function fetchDailyClosingData(targetDate?: string, skipAutoCheck =
     takeawayOrdersCount,
     totalExpenses: Number(totalExpenses.toFixed(2)),
     netProfit: Number(netProfit.toFixed(2)),
+    costSystemEnabled,
+    totalProductCost: Number(totalProductCost.toFixed(2)),
+    grossMarginAfterCost: Number(grossMarginAfterCost.toFixed(2)),
+    netProfitAfterCost: Number(netProfitAfterCost.toFixed(2)),
+    costTrackedItemsCount,
+    totalSoldItemsCount,
     isClosed: !!closingRecord,
     closingRecord: closingRecord || null,
     orders,

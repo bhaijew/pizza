@@ -82,6 +82,9 @@ export default function SettingsForm({
   const [closingTime, setClosingTime] = useState(initialSettings.closing_time || "01:00");
   const [ownerPhone, setOwnerPhone] = useState(initialSettings.owner_phone || "");
   const [googleReviewUrl, setGoogleReviewUrl] = useState(initialSettings.google_review_url || "");
+  const [costSystemEnabled, setCostSystemEnabled] = useState<boolean>(
+    Boolean(initialSettings.cost_system_enabled)
+  );
 
   const [whatsappSessionId, setWhatsappSessionId] = useState(initialSettings.whatsapp_session_id || "");
   const whatsappApiKey = initialSettings.whatsapp_api_key || "";
@@ -1319,6 +1322,125 @@ export default function SettingsForm({
             >
               {copiedCode ? <Check size={16} /> : <Sparkles size={16} />}
               <span>{copiedCode ? "Copied to Clipboard!" : "Copy Pairing Code"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ─── CARD 6.5: Product Cost & Profit System Toggle (ON / OFF) ─── */}
+        <div
+          style={{
+            background: "#ffffff",
+            border: costSystemEnabled ? "1.5px solid #10b981" : "1px solid #e2e8f0",
+            borderRadius: "5px",
+            padding: "20px",
+            marginBottom: "18px",
+            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.04)",
+          }}
+        >
+          <input
+            type="hidden"
+            name="cost_system_enabled"
+            value={costSystemEnabled ? "true" : "false"}
+          />
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "16px",
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", maxWidth: "620px" }}>
+              <div
+                style={{
+                  width: "40px",
+                  height: "40px",
+                  borderRadius: "6px",
+                  background: costSystemEnabled ? "#ecfdf5" : "#f1f5f9",
+                  color: costSystemEnabled ? "#059669" : "#64748b",
+                  border: costSystemEnabled ? "1px solid #a7f3d0" : "1px solid #e2e8f0",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <Coins size={20} />
+              </div>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <h3 style={{ fontSize: "15px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                    Product Cost Price &amp; Daily Cost System
+                  </h3>
+                  <span
+                    style={{
+                      fontSize: "10.5px",
+                      fontWeight: 800,
+                      padding: "2px 8px",
+                      borderRadius: "999px",
+                      background: costSystemEnabled ? "#dcfce7" : "#f1f5f9",
+                      color: costSystemEnabled ? "#15803d" : "#64748b",
+                      border: costSystemEnabled ? "1px solid #86efac" : "1px solid #cbd5e1",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.4px",
+                    }}
+                  >
+                    {costSystemEnabled ? "ON • Active" : "OFF • Hidden"}
+                  </span>
+                </div>
+                <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#64748b", lineHeight: 1.5 }}>
+                  Enable this option to add a <b>Cost Price</b> alongside Sale Price on products (e.g. Cost {currencySymbol}200, Sale {currencySymbol}300) and automatically display a <b>Total Product Cost</b> card in Daily Closing. Existing products stay untouched until you enter their cost.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setCostSystemEnabled((prev) => !prev)}
+              role="switch"
+              aria-checked={costSystemEnabled}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "10px",
+                padding: "8px 14px",
+                borderRadius: "999px",
+                border: costSystemEnabled ? "1px solid #10b981" : "1px solid #cbd5e1",
+                background: costSystemEnabled ? "#10b981" : "#f1f5f9",
+                color: costSystemEnabled ? "#ffffff" : "#475569",
+                fontSize: "12px",
+                fontWeight: 800,
+                cursor: "pointer",
+                transition: "all 0.2s ease",
+                flexShrink: 0,
+              }}
+            >
+              <span
+                style={{
+                  width: "34px",
+                  height: "18px",
+                  borderRadius: "999px",
+                  background: costSystemEnabled ? "rgba(255,255,255,0.28)" : "#cbd5e1",
+                  position: "relative",
+                  display: "inline-block",
+                }}
+              >
+                <span
+                  style={{
+                    width: "14px",
+                    height: "14px",
+                    borderRadius: "50%",
+                    background: "#ffffff",
+                    position: "absolute",
+                    top: "2px",
+                    left: costSystemEnabled ? "18px" : "2px",
+                    transition: "left 0.2s ease",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.2)",
+                  }}
+                />
+              </span>
+              <span>{costSystemEnabled ? "Cost System ON" : "Cost System OFF"}</span>
             </button>
           </div>
         </div>
