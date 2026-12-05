@@ -137,11 +137,19 @@ export type ExpenseCategory =
   | "other"
   | (string & {});
 
+export interface ExpenseFolder {
+  id: number | string;
+  name: string;
+  shop_id?: number | null;
+  created_at?: string;
+}
+
 export interface Expense {
   id: number | string;
   title: string;
   amount: number;
   category: ExpenseCategory;
+  folder_name?: string | null;
   notes?: string | null;
   expense_date: string;
   created_at?: string;

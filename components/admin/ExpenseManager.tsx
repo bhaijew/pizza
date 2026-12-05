@@ -10,15 +10,66 @@
  * - Dynamic Category Filter Pills in the Table
  * - Financial KPIs & Daily Closing Integration
  */
-import { useState, useTransition, useMemo, useEffect } from "react";
-import type { Expense, ExpenseCategory } from "@/types/menu";
-import { createExpense, deleteExpense } from "@/lib/admin-actions";
+import { useState, useTransition, useMemo } from "react";
+import type { Expense, ExpenseFolder } from "@/types/menu";
+import {
+  createExpense,
+  deleteExpense,
+  createExpenseFolder,
+  deleteExpenseFolder,
+} from "@/lib/admin-actions";
 
 interface ExpenseManagerProps {
   initialExpenses: Expense[];
+  initialFolders?: ExpenseFolder[];
   currencySymbol?: string;
   shopId?: number | null;
   shopName?: string;
+}
+
+function formatExactAddedTimestamp(iso?: string | null): {
+  dateText: string;
+  timeText: string;
+  relativeText: string;
+} {
+  if (!iso) {
+    return { dateText: "Unknown", timeText: "—", relativeText: "" };
+  }
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) {
+    return { dateText: String(iso), timeText: "—", relativeText: "" };
+  }
+  const dateText = d.toLocaleDateString("en-PK", {
+    timeZone: "Asia/Karachi",
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  const timeText = d.toLocaleTimeString("en-PK", {
+    timeZone: "Asia/Karachi",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+
+  const diffMs = Date.now() - d.getTime();
+  let relativeText = "";
+  if (diffMs >= 0) {
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) relativeText = "Just now";
+    else if (mins < 60) relativeText = `${mins} min${mins === 1 ? "" : "s"} ago`;
+    else {
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) relativeText = `${hrs} hr${hrs === 1 ? "" : "s"} ago`;
+      else {
+        const days = Math.floor(hrs / 24);
+        relativeText = `${days} day${days === 1 ? "" : "s"} ago`;
+      }
+    }
+  }
+  return { dateText, timeText, relativeText };
 }
 
 // Keyword-based emoji and color matching for any custom category
@@ -59,31 +110,26 @@ function getCategoryInfo(categoryKey: string) {
 
 export default function ExpenseManager({
   initialExpenses,
+  initialFolders = [],
   currencySymbol = "Rs.",
   shopId,
   shopName,
 }: ExpenseManagerProps) {
   const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
+  const [savedFolders, setSavedFolders] = useState<string[]>(() =>
+    initialFolders.map((f) => f.name.trim()).filter(Boolean)
+  );
+  const [selectedFolder, setSelectedFolder] = useState<string>("__ALL__");
+  const [showNewFolderInput, setShowNewFolderInput] = useState(false);
+  const [newFolderDraft, setNewFolderDraft] = useState("");
+  const [folderError, setFolderError] = useState<string | null>(null);
+  const [infoExpense, setInfoExpense] = useState<Expense | null>(null);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
-
-  // Toggle Add Expense Form
-  const handleToggleAddModal = () => {
-    if (showAddModal) {
-      setShowAddModal(false);
-    } else {
-      setFormError(null);
-      setFormData({
-        title: "",
-        amount: "",
-        expense_date: todayStr,
-        notes: "",
-      });
-      setShowAddModal(true);
-    }
-  };
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
 
   // Form state
   const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
@@ -92,7 +138,132 @@ export default function ExpenseManager({
     amount: "",
     expense_date: todayStr,
     notes: "",
+    folder_name: "",
+    creatingNewFolder: false,
+    new_folder_name: "",
   });
+
+  // Merge explicitly saved folders + any folder_name present on expenses
+  const allFolders = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const f of savedFolders) {
+      const clean = f.trim();
+      if (clean) map.set(clean.toLowerCase(), clean);
+    }
+    for (const exp of expenses) {
+      const clean = (exp.folder_name || "").trim();
+      if (clean && !map.has(clean.toLowerCase())) {
+        map.set(clean.toLowerCase(), clean);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+  }, [savedFolders, expenses]);
+
+  // Per-folder summary stats
+  const folderStats = useMemo(() => {
+    const stats = new Map<string, { count: number; total: number }>();
+    let standaloneCount = 0;
+    let standaloneTotal = 0;
+
+    for (const exp of expenses) {
+      const amt = Number(exp.amount) || 0;
+      const f = (exp.folder_name || "").trim();
+      if (!f) {
+        standaloneCount++;
+        standaloneTotal += amt;
+      } else {
+        const key = f.toLowerCase();
+        const prev = stats.get(key) || { count: 0, total: 0 };
+        stats.set(key, { count: prev.count + 1, total: prev.total + amt });
+      }
+    }
+    return { stats, standaloneCount, standaloneTotal };
+  }, [expenses]);
+
+  // Toggle Add Expense Form
+  const handleToggleAddModal = (presetFolder?: string) => {
+    if (showAddModal && presetFolder === undefined) {
+      setShowAddModal(false);
+    } else {
+      setFormError(null);
+      setSaveNotice(null);
+      const activeFolderDefault =
+        presetFolder !== undefined
+          ? presetFolder
+          : selectedFolder !== "__ALL__" && selectedFolder !== "__NONE__"
+          ? selectedFolder
+          : "";
+      setFormData({
+        title: "",
+        amount: "",
+        expense_date: todayStr,
+        notes: "",
+        folder_name: activeFolderDefault,
+        creatingNewFolder: false,
+        new_folder_name: "",
+      });
+      setShowAddModal(true);
+      setTimeout(() => {
+        document.getElementById("expense-inline-form")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 60);
+    }
+  };
+
+  // Create standalone folder
+  const handleCreateStandaloneFolder = () => {
+    const name = newFolderDraft.trim();
+    setFolderError(null);
+    if (!name) {
+      setFolderError("Enter a folder name (e.g. Pizza Crust)");
+      return;
+    }
+    if (allFolders.some((f) => f.toLowerCase() === name.toLowerCase())) {
+      setFolderError(`Folder "${name}" already exists.`);
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await createExpenseFolder(name);
+      if (res.error) {
+        setFolderError(res.error);
+      } else {
+        setSavedFolders((prev) => [...prev, name]);
+        setNewFolderDraft("");
+        setShowNewFolderInput(false);
+        setSelectedFolder(name);
+      }
+    });
+  };
+
+  // Delete folder safely (keeps expenses unfiled)
+  const handleDeleteFolder = (folderName: string) => {
+    if (
+      !confirm(
+        `Remove folder "${folderName}"?\n\nNote: Expenses inside this folder will NOT be deleted — they will simply become standalone expenses.`
+      )
+    ) {
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await deleteExpenseFolder(folderName);
+      if (res.error) {
+        alert("Failed to remove folder: " + res.error);
+      } else {
+        setSavedFolders((prev) => prev.filter((f) => f.toLowerCase() !== folderName.toLowerCase()));
+        setExpenses((prev) =>
+          prev.map((e) =>
+            (e.folder_name || "").trim().toLowerCase() === folderName.toLowerCase()
+              ? { ...e, folder_name: null }
+              : e
+          )
+        );
+        if (selectedFolder.toLowerCase() === folderName.toLowerCase()) {
+          setSelectedFolder("__ALL__");
+        }
+      }
+    });
+  };
 
   // Extract distinct categories actually present in logged expenses
   const availableCategories = useMemo(() => {
@@ -149,18 +320,27 @@ export default function ExpenseManager({
     };
   }, [expenses]);
 
-  // Filtered expenses
+  // Filtered expenses (by active folder + search query)
   const filteredExpenses = useMemo(() => {
     return expenses.filter((e) => {
+      if (selectedFolder === "__NONE__") {
+        if ((e.folder_name || "").trim() !== "") return false;
+      } else if (selectedFolder !== "__ALL__") {
+        if ((e.folder_name || "").trim().toLowerCase() !== selectedFolder.toLowerCase()) {
+          return false;
+        }
+      }
+
       const q = searchQuery.toLowerCase().trim();
       if (!q) return true;
       return (
         e.title.toLowerCase().includes(q) ||
+        (e.folder_name && e.folder_name.toLowerCase().includes(q)) ||
         (e.notes && e.notes.toLowerCase().includes(q)) ||
         (e.expense_date && e.expense_date.includes(q))
       );
     });
-  }, [expenses, searchQuery]);
+  }, [expenses, selectedFolder, searchQuery]);
 
   // Quick Amount Helper
   const handleQuickAmount = (increment: number) => {
@@ -168,22 +348,10 @@ export default function ExpenseManager({
     setFormData((prev) => ({ ...prev, amount: String(current + increment) }));
   };
 
-  // Open Modal with clean reset
-  const handleOpenAddModal = () => {
+  // Handle Add Expense (supports optional keepOpen for adding multiple items into a folder)
+  const submitExpenseRecord = (keepOpen: boolean) => {
     setFormError(null);
-    setFormData({
-      title: "",
-      amount: "",
-      expense_date: todayStr,
-      notes: "",
-    });
-    setShowAddModal(true);
-  };
-
-  // Handle Add Expense
-  const handleAddExpense = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
+    setSaveNotice(null);
 
     const amt = parseFloat(formData.amount);
     if (!formData.title.trim()) {
@@ -195,13 +363,23 @@ export default function ExpenseManager({
       return;
     }
 
-    const finalCategory = "General";
+    const resolvedFolder = formData.creatingNewFolder
+      ? formData.new_folder_name.trim()
+      : formData.folder_name.trim();
+
+    if (formData.creatingNewFolder && !resolvedFolder) {
+      setFormError("Please enter a folder name or switch back to 'No Folder'.");
+      return;
+    }
+
+    const finalCategory = resolvedFolder || "General";
 
     startTransition(async () => {
       const fd = new FormData();
       fd.append("title", formData.title.trim());
       fd.append("amount", String(amt));
       fd.append("category", finalCategory);
+      fd.append("folder_name", resolvedFolder);
       fd.append("expense_date", formData.expense_date);
       fd.append("notes", formData.notes.trim());
 
@@ -214,20 +392,46 @@ export default function ExpenseManager({
           title: formData.title.trim(),
           amount: amt,
           category: finalCategory,
+          folder_name: resolvedFolder || null,
           expense_date: formData.expense_date,
           notes: formData.notes.trim() || null,
-          created_at: new Date().toISOString(),
+          created_at: res.expense?.created_at || new Date().toISOString(),
         };
         setExpenses((prev) => [newRecord, ...prev]);
-        setShowAddModal(false);
-        setFormData({
-          title: "",
-          amount: "",
-          expense_date: todayStr,
-          notes: "",
-        });
+        if (resolvedFolder && !allFolders.some((f) => f.toLowerCase() === resolvedFolder.toLowerCase())) {
+          setSavedFolders((prev) => [...prev, resolvedFolder]);
+        }
+
+        if (keepOpen) {
+          setSaveNotice(`✓ Added "${newRecord.title}"${resolvedFolder ? ` to 📁 ${resolvedFolder}` : ""}! Enter next item below.`);
+          setFormData({
+            title: "",
+            amount: "",
+            expense_date: formData.expense_date,
+            notes: "",
+            folder_name: resolvedFolder,
+            creatingNewFolder: false,
+            new_folder_name: "",
+          });
+        } else {
+          setShowAddModal(false);
+          setFormData({
+            title: "",
+            amount: "",
+            expense_date: todayStr,
+            notes: "",
+            folder_name: "",
+            creatingNewFolder: false,
+            new_folder_name: "",
+          });
+        }
       }
     });
+  };
+
+  const handleAddExpense = async (e: React.FormEvent) => {
+    e.preventDefault();
+    submitExpenseRecord(false);
   };
 
   // Print Expenses Slip / Voucher (Thermal or A4)
@@ -382,7 +586,7 @@ export default function ExpenseManager({
             <span>🖨️</span> Print Slip
           </button>
           <button
-            onClick={handleToggleAddModal}
+            onClick={() => handleToggleAddModal()}
             className={
               showAddModal
                 ? "bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs uppercase tracking-wider px-4 py-2.5 flex items-center justify-center gap-1.5 transition-all rounded-xl border border-gray-300 shadow-sm cursor-pointer"
@@ -546,6 +750,27 @@ export default function ExpenseManager({
             </div>
           )}
 
+          {/* Success Notice for multi-item folder entry */}
+          {saveNotice && (
+            <div
+              style={{
+                margin: "12px 20px 0",
+                padding: "8px 12px",
+                borderRadius: 8,
+                background: "#ecfdf5",
+                border: "1px solid #a7f3d0",
+                color: "#065f46",
+                fontSize: 12,
+                fontWeight: 700,
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <span>{saveNotice}</span>
+            </div>
+          )}
+
           {/* Form Content */}
           <form onSubmit={handleAddExpense} style={{ margin: 0 }}>
             <div style={{ padding: "16px 20px 14px" }}>
@@ -556,8 +781,123 @@ export default function ExpenseManager({
                   gap: 16,
                 }}
               >
-                {/* Left Column: Description & Notes */}
+                {/* Left Column: Optional Folder, Description & Notes */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {/* Optional Expense Folder Selector */}
+                  <div>
+                    <label
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 5,
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        color: "#0f172a",
+                        marginBottom: 4,
+                      }}
+                    >
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <span>📁</span>
+                        <span>Expense Folder</span>
+                        <span style={{ color: "#64748b", fontWeight: 500, fontSize: 10.5 }}>(Optional — e.g. Pizza Crust)</span>
+                      </span>
+                      {!formData.creatingNewFolder ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormData({ ...formData, creatingNewFolder: true, new_folder_name: "" })
+                          }
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 800,
+                            color: "#b45309",
+                            background: "#fef3c7",
+                            border: "1px solid #fde68a",
+                            borderRadius: 6,
+                            padding: "2px 8px",
+                            cursor: "pointer",
+                          }}
+                        >
+                          + New Folder
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormData({ ...formData, creatingNewFolder: false, new_folder_name: "" })
+                          }
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 700,
+                            color: "#475569",
+                            background: "#f1f5f9",
+                            border: "1px solid #cbd5e1",
+                            borderRadius: 6,
+                            padding: "2px 8px",
+                            cursor: "pointer",
+                          }}
+                        >
+                          Use Existing
+                        </button>
+                      )}
+                    </label>
+
+                    {formData.creatingNewFolder ? (
+                      <input
+                        type="text"
+                        placeholder="Enter new folder name (e.g. Pizza Crust, Sauces, Packaging)..."
+                        value={formData.new_folder_name}
+                        onChange={(e) => setFormData({ ...formData, new_folder_name: e.target.value })}
+                        style={{
+                          width: "100%",
+                          padding: "6px 12px",
+                          height: 38,
+                          borderRadius: 8,
+                          border: "1.5px solid #f59e0b",
+                          background: "#fffbeb",
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          color: "#78350f",
+                          outline: "none",
+                          boxSizing: "border-box",
+                        }}
+                      />
+                    ) : (
+                      <select
+                        value={formData.folder_name}
+                        onChange={(e) => {
+                          if (e.target.value === "__CREATE_NEW__") {
+                            setFormData({ ...formData, creatingNewFolder: true, new_folder_name: "" });
+                          } else {
+                            setFormData({ ...formData, folder_name: e.target.value });
+                          }
+                        }}
+                        style={{
+                          width: "100%",
+                          padding: "0 10px",
+                          height: 38,
+                          borderRadius: 8,
+                          border: formData.folder_name ? "1.5px solid #f59e0b" : "1.5px solid #cbd5e1",
+                          background: formData.folder_name ? "#fffbeb" : "#ffffff",
+                          fontSize: 12.5,
+                          fontWeight: formData.folder_name ? 700 : 500,
+                          color: "#0f172a",
+                          outline: "none",
+                          boxSizing: "border-box",
+                        }}
+                      >
+                        <option value="">— No Folder (Standalone Expense) —</option>
+                        {allFolders.map((f) => (
+                          <option key={f} value={f}>
+                            📁 {f}
+                          </option>
+                        ))}
+                        <option value="__CREATE_NEW__">+ Create New Folder...</option>
+                      </select>
+                    )}
+                  </div>
+
                   {/* Expense Description */}
                   <div>
                     <label
@@ -870,6 +1210,26 @@ export default function ExpenseManager({
 
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 1 }}>
                       <div style={{ minWidth: 0, flex: 1, paddingRight: 8 }}>
+                        {(formData.creatingNewFolder ? formData.new_folder_name.trim() : formData.folder_name.trim()) && (
+                          <div style={{ marginBottom: 4 }}>
+                            <span
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                fontSize: 10,
+                                fontWeight: 800,
+                                padding: "1px 7px",
+                                borderRadius: 999,
+                                background: "#fef3c7",
+                                color: "#92400e",
+                                border: "1px solid #fde68a",
+                              }}
+                            >
+                              📁 {formData.creatingNewFolder ? formData.new_folder_name.trim() : formData.folder_name.trim()}
+                            </span>
+                          </div>
+                        )}
                         <div style={{ fontSize: 10, color: "#475569", fontWeight: 600 }}>Description</div>
                         <div
                           style={{
@@ -956,6 +1316,29 @@ export default function ExpenseManager({
                 </button>
 
                 <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => submitExpenseRecord(true)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 5,
+                    padding: "7px 14px",
+                    borderRadius: 8,
+                    border: "1.5px solid #10b981",
+                    background: "#ecfdf5",
+                    color: "#047857",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    cursor: isPending ? "not-allowed" : "pointer",
+                    transition: "all 0.15s ease",
+                  }}
+                  title="Save this item and keep the folder selected to quickly add the next item"
+                >
+                  <span>＋ Save &amp; Add Another</span>
+                </button>
+
+                <button
                   type="submit"
                   disabled={isPending}
                   style={{
@@ -1000,6 +1383,200 @@ export default function ExpenseManager({
           </form>
         </div>
       )}
+
+      {/* ─── EXPENSE FOLDERS SECTION (Optional Grouping e.g. Pizza Crust) ─── */}
+      <div className="bg-white border border-gray-200 rounded-xl p-3.5 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-base">📁</span>
+            <div>
+              <h3 className="text-xs font-black text-gray-900 uppercase tracking-wider">
+                Expense Folders
+              </h3>
+              <p className="text-[11px] text-gray-500">
+                Group related items into optional folders (e.g. Pizza Crust → Flour, Yeast, Oil).
+              </p>
+            </div>
+          </div>
+
+          {!showNewFolderInput ? (
+            <button
+              type="button"
+              onClick={() => {
+                setFolderError(null);
+                setShowNewFolderInput(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold transition cursor-pointer"
+            >
+              <span>＋</span>
+              <span>Add Folder</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <input
+                type="text"
+                autoFocus
+                placeholder="Folder name (e.g. Pizza Crust)"
+                value={newFolderDraft}
+                onChange={(e) => setNewFolderDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleCreateStandaloneFolder();
+                  }
+                  if (e.key === "Escape") {
+                    setShowNewFolderInput(false);
+                    setFolderError(null);
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-50/40 text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={handleCreateStandaloneFolder}
+                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold cursor-pointer"
+              >
+                Create
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNewFolderInput(false);
+                  setFolderError(null);
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+        </div>
+
+        {folderError && (
+          <p className="text-[11px] font-bold text-red-600">{folderError}</p>
+        )}
+
+        {/* Folder Cards Strip */}
+        <div className="flex flex-wrap gap-2">
+          {/* All Expenses Pill */}
+          <button
+            type="button"
+            onClick={() => setSelectedFolder("__ALL__")}
+            className={`px-3 py-2 rounded-lg border text-left transition cursor-pointer flex items-center gap-2 ${
+              selectedFolder === "__ALL__"
+                ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                : "bg-gray-50 hover:bg-gray-100 text-gray-800 border-gray-200"
+            }`}
+          >
+            <span className="text-sm">📋</span>
+            <div>
+              <div className="text-xs font-extrabold leading-tight">All Expenses</div>
+              <div className={`text-[10px] font-mono ${selectedFolder === "__ALL__" ? "text-slate-300" : "text-gray-500"}`}>
+                {expenses.length} items &bull; {currencySymbol}{metrics.allTimeTotal.toFixed(0)}
+              </div>
+            </div>
+          </button>
+
+          {/* Standalone (No Folder) Pill */}
+          {allFolders.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedFolder("__NONE__")}
+              className={`px-3 py-2 rounded-lg border text-left transition cursor-pointer flex items-center gap-2 ${
+                selectedFolder === "__NONE__"
+                  ? "bg-slate-800 text-white border-slate-800 shadow-sm"
+                  : "bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200"
+              }`}
+            >
+              <span className="text-sm">📄</span>
+              <div>
+                <div className="text-xs font-extrabold leading-tight">No Folder</div>
+                <div className={`text-[10px] font-mono ${selectedFolder === "__NONE__" ? "text-slate-300" : "text-gray-500"}`}>
+                  {folderStats.standaloneCount} items &bull; {currencySymbol}{folderStats.standaloneTotal.toFixed(0)}
+                </div>
+              </div>
+            </button>
+          )}
+
+          {/* Custom User Folders */}
+          {allFolders.map((folder) => {
+            const st = folderStats.stats.get(folder.toLowerCase()) || { count: 0, total: 0 };
+            const isSelected = selectedFolder.toLowerCase() === folder.toLowerCase();
+            return (
+              <div
+                key={folder}
+                onClick={() => setSelectedFolder(folder)}
+                className={`px-3 py-2 rounded-lg border transition cursor-pointer flex items-center gap-2.5 ${
+                  isSelected
+                    ? "bg-amber-500 text-white border-amber-600 shadow-sm"
+                    : "bg-amber-50/70 hover:bg-amber-100/80 text-amber-950 border-amber-200"
+                }`}
+              >
+                <span className="text-sm">📁</span>
+                <div>
+                  <div className="text-xs font-extrabold leading-tight">{folder}</div>
+                  <div className={`text-[10px] font-mono font-bold ${isSelected ? "text-amber-100" : "text-amber-800/80"}`}>
+                    {st.count} {st.count === 1 ? "item" : "items"} &bull; {currencySymbol}{st.total.toFixed(0)}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 ml-1">
+                  <button
+                    type="button"
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      setSelectedFolder(folder);
+                      handleToggleAddModal(folder);
+                    }}
+                    title={`Add new expense inside "${folder}"`}
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-black cursor-pointer transition ${
+                      isSelected
+                        ? "bg-white/20 hover:bg-white/30 text-white"
+                        : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                    }`}
+                  >
+                    + Add
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      handleDeleteFolder(folder);
+                    }}
+                    title={`Remove folder "${folder}" (keeps expenses)`}
+                    className={`w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold cursor-pointer transition ${
+                      isSelected
+                        ? "bg-white/15 hover:bg-red-600 text-white"
+                        : "hover:bg-red-100 text-amber-700 hover:text-red-600"
+                    }`}
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Active Folder Action Strip */}
+        {selectedFolder !== "__ALL__" && selectedFolder !== "__NONE__" && (
+          <div className="pt-2 border-t border-amber-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-amber-900 font-bold">
+              <span>Viewing Folder:</span>
+              <span className="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 font-extrabold">
+                📁 {selectedFolder}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleToggleAddModal(selectedFolder)}
+              className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer"
+            >
+              ＋ Add Item to &quot;{selectedFolder}&quot;
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Search Bar */}
       <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex items-center justify-between gap-3">
@@ -1051,7 +1628,20 @@ export default function ExpenseManager({
                       {exp.expense_date}
                     </td>
                     <td className="py-3.5 px-4 font-bold text-gray-900">
-                      {exp.title}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span>{exp.title}</span>
+                        {exp.folder_name && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedFolder(exp.folder_name!)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold cursor-pointer transition"
+                            title={`Filter by folder: ${exp.folder_name}`}
+                          >
+                            <span>📁</span>
+                            <span>{exp.folder_name}</span>
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4 text-gray-600 max-w-xs truncate">
                       {exp.notes || "—"}
@@ -1062,6 +1652,18 @@ export default function ExpenseManager({
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setInfoExpense(exp)}
+                          title="View exact date & time when this expense was added"
+                          className="w-7 h-7 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 inline-flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="16" x2="12" y2="12" />
+                            <line x1="12" y1="8" x2="12.01" y2="8" />
+                          </svg>
+                        </button>
                         <button
                           onClick={() => handlePrintExpensesSlip([exp])}
                           title="Print single voucher slip"
@@ -1086,6 +1688,99 @@ export default function ExpenseManager({
           </div>
         )}
       </div>
+      {/* ─── EXPENSE TIMESTAMP INFO MODAL (Clicked from ⓘ Icon) ─── */}
+      {infoExpense && (() => {
+        const ts = formatExactAddedTimestamp(infoExpense.created_at);
+        return (
+          <div
+            className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+            onClick={() => setInfoExpense(null)}
+          >
+            <div
+              className="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="16" x2="12" y2="12" />
+                      <line x1="12" y1="8" x2="12.01" y2="8" />
+                    </svg>
+                  </div>
+                  <span className="text-xs font-black uppercase tracking-wider">Expense Info &amp; Time</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInfoExpense(null)}
+                  className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="p-4 space-y-3 text-xs">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">Expense Item</div>
+                  <div className="text-sm font-black text-slate-900 mt-0.5">{infoExpense.title}</div>
+                  <div className="text-base font-mono font-black text-red-600 mt-1">
+                    {currencySymbol}{Number(infoExpense.amount).toFixed(2)}
+                  </div>
+                </div>
+
+                {/* Exact Added Timestamp Highlight */}
+                <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 flex items-center justify-between">
+                    <span>🕒 Added Date &amp; Exact Time</span>
+                    {ts.relativeText && (
+                      <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9.5px] font-bold">
+                        {ts.relativeText}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-sm font-black text-slate-900 font-mono">
+                    {ts.timeText}
+                  </div>
+                  <div className="text-xs font-semibold text-blue-900">
+                    {ts.dateText} (PKT)
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+                    <div className="text-[10px] font-bold uppercase text-gray-400">Expense Date</div>
+                    <div className="font-mono font-bold text-gray-800 mt-0.5">{infoExpense.expense_date}</div>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200">
+                    <div className="text-[10px] font-bold uppercase text-amber-700">Folder</div>
+                    <div className="font-bold text-amber-900 mt-0.5 truncate">
+                      {infoExpense.folder_name ? `📁 ${infoExpense.folder_name}` : "Standalone"}
+                    </div>
+                  </div>
+                </div>
+
+                {infoExpense.notes && (
+                  <div className="p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+                    <div className="text-[10px] font-bold uppercase text-gray-400">Notes</div>
+                    <div className="text-gray-700 mt-0.5 whitespace-pre-wrap">{infoExpense.notes}</div>
+                  </div>
+                )}
+              </div>
+
+              <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setInfoExpense(null)}
+                  className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

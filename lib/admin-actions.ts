@@ -2847,7 +2847,8 @@ export async function fetchExpenses(): Promise<{
   let query = db
     .from("expenses")
     .select("*")
-    .order("expense_date", { ascending: false });
+    .order("expense_date", { ascending: false })
+    .order("created_at", { ascending: false });
 
   if (activeShop.shopId) {
     query = query.eq("shop_id", activeShop.shopId);
@@ -2894,6 +2895,8 @@ export async function createExpense(
   const title = (formData.get("title") as string)?.trim();
   const amount = parseFloat(formData.get("amount") as string);
   const category = (formData.get("category") as string)?.trim() || "ingredients";
+  const rawFolder = (formData.get("folder_name") as string)?.trim() || "";
+  const folder_name = rawFolder.length > 0 ? rawFolder : null;
   const notes = (formData.get("notes") as string)?.trim() || null;
   const expense_date = (formData.get("expense_date") as string)?.trim() || new Date().toISOString().split("T")[0];
 
@@ -2901,11 +2904,24 @@ export async function createExpense(
     return { error: "Please enter a valid expense title and amount.", success: false };
   }
 
-  // Attempt insert with user's category (standard or custom)
+  // Ensure custom folder exists in expense_folders when provided
+  if (folder_name) {
+    try {
+      await db.from("expense_folders").insert({
+        name: folder_name,
+        shop_id: activeShop.shopId || null,
+      });
+    } catch {
+      // Ignore unique conflict if folder already exists
+    }
+  }
+
+  // Attempt insert with user's category & optional folder_name
   let { data: inserted, error } = await db.from("expenses").insert({
     title,
     amount,
     category,
+    folder_name,
     notes,
     expense_date,
     shop_id: activeShop.shopId || null,
@@ -2918,6 +2934,7 @@ export async function createExpense(
       title,
       amount,
       category: "other",
+      folder_name,
       notes: fallbackNotes,
       expense_date,
       shop_id: activeShop.shopId || null,
@@ -2926,6 +2943,7 @@ export async function createExpense(
     inserted = fallback.data ? {
       ...fallback.data,
       category,
+      folder_name,
       notes,
     } : null;
   }
@@ -2956,6 +2974,115 @@ export async function deleteExpense(id: number | string): Promise<{ error: strin
 
   revalidatePath("/admin/expenses");
   revalidatePath("/admin/closing");
+  return { error: null };
+}
+
+export async function fetchExpenseFolders(): Promise<{
+  data: { id: number; name: string; shop_id?: number | null; created_at?: string }[];
+  error: string | null;
+}> {
+  await requireAdmin();
+  const db = createAdminClient();
+  const activeShop = await getActiveShopContext();
+
+  if (!isServiceRoleConfigured()) {
+    return { data: [], error: SERVICE_ROLE_ERROR };
+  }
+
+  try {
+    let query = db
+      .from("expense_folders")
+      .select("*")
+      .order("name", { ascending: true });
+
+    if (activeShop.shopId) {
+      query = query.eq("shop_id", activeShop.shopId);
+    } else {
+      query = query.is("shop_id", null);
+    }
+
+    const { data, error } = await query;
+    if (error) return { data: [], error: null };
+    return { data: (data as any[]) || [], error: null };
+  } catch {
+    return { data: [], error: null };
+  }
+}
+
+export async function createExpenseFolder(
+  name: string
+): Promise<{ error: string | null; folder?: { id: number; name: string; created_at?: string } }> {
+  await requireAdmin();
+  const db = createAdminClient();
+  const activeShop = await getActiveShopContext();
+
+  if (!isServiceRoleConfigured()) {
+    return { error: SERVICE_ROLE_ERROR };
+  }
+
+  const trimmed = (name || "").trim();
+  if (!trimmed) {
+    return { error: "Please enter a folder name." };
+  }
+
+  const { data, error } = await db
+    .from("expense_folders")
+    .insert({
+      name: trimmed,
+      shop_id: activeShop.shopId || null,
+    })
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "23505" || error.message?.toLowerCase().includes("duplicate")) {
+      return { error: `Folder "${trimmed}" already exists.` };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath("/admin/expenses");
+  return { error: null, folder: data as any };
+}
+
+export async function deleteExpenseFolder(
+  folderName: string
+): Promise<{ error: string | null }> {
+  await requireAdmin();
+  const db = createAdminClient();
+  const activeShop = await getActiveShopContext();
+
+  if (!isServiceRoleConfigured()) {
+    return { error: SERVICE_ROLE_ERROR };
+  }
+
+  const trimmed = (folderName || "").trim();
+  if (!trimmed) return { error: "Invalid folder name." };
+
+  // Unlink expenses from this folder safely (preserves all financial records!)
+  let unlinkQuery = db
+    .from("expenses")
+    .update({ folder_name: null })
+    .eq("folder_name", trimmed);
+  if (activeShop.shopId) {
+    unlinkQuery = unlinkQuery.eq("shop_id", activeShop.shopId);
+  } else {
+    unlinkQuery = unlinkQuery.is("shop_id", null);
+  }
+  await unlinkQuery;
+
+  // Delete folder record
+  let delQuery = db.from("expense_folders").delete().eq("name", trimmed);
+  if (activeShop.shopId) {
+    delQuery = delQuery.eq("shop_id", activeShop.shopId);
+  } else {
+    delQuery = delQuery.is("shop_id", null);
+  }
+
+  const { error } = await delQuery;
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/expenses");
   return { error: null };
 }
 
