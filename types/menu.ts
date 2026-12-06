@@ -137,10 +137,32 @@ export type ExpenseCategory =
   | "other"
   | (string & {});
 
+export interface RecipeSheetCustomColumn {
+  id: string;
+  label: string;
+  type: "text" | "number";
+}
+
+export interface RecipeSheetHeaders {
+  sn?: string;
+  ingredient_name?: string;
+  unit?: string;
+  purchase_quantity?: string;
+  purchase_cost?: string;
+  quantity_needed?: string;
+  calculated_cost?: string;
+}
+
+export interface RecipeSheetConfig {
+  headers?: RecipeSheetHeaders;
+  custom_columns?: RecipeSheetCustomColumn[];
+}
+
 export interface ExpenseFolder {
   id: number | string;
   name: string;
   batch_yield?: string | null;
+  sheet_config?: RecipeSheetConfig | null;
   shop_id?: number | null;
   created_at?: string;
 }
@@ -154,6 +176,7 @@ export interface ExpenseFolderRecipeItem {
   purchase_quantity: number;
   purchase_cost: number;
   quantity_needed: number;
+  custom_fields?: Record<string, string>;
   sort_order?: number;
   created_at?: string;
   updated_at?: string;

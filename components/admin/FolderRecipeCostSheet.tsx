@@ -1,14 +1,34 @@
 "use client";
 
 import { useState, useTransition, useMemo, useEffect } from "react";
-import type { ExpenseFolderRecipeItem } from "@/types/menu";
+import type {
+  ExpenseFolderRecipeItem,
+  RecipeSheetConfig,
+  RecipeSheetCustomColumn,
+  RecipeSheetHeaders,
+} from "@/types/menu";
 import {
   upsertExpenseFolderRecipeItem,
   deleteExpenseFolderRecipeItem,
   updateExpenseFolderBatchYield,
+  updateExpenseFolderSheetConfig,
 } from "@/lib/admin-actions";
 
 const UNIT_OPTIONS = ["GM", "KG", "ML", "LTR", "PCS", "PACK", "BTL", "TBSP", "TSP"] as const;
+
+type BuiltInHeaderKey = keyof RecipeSheetHeaders;
+
+function getDefaultHeaders(currencySymbol: string): Record<BuiltInHeaderKey, string> {
+  return {
+    sn: "SN",
+    ingredient_name: "INGREDIENTS",
+    unit: "UNIT",
+    purchase_quantity: "PURCHASE QTY",
+    purchase_cost: `COST (${currencySymbol.trim()})`,
+    quantity_needed: "QTY NEEDED",
+    calculated_cost: "CALCULATED COST",
+  };
+}
 
 /* ─── Crisp Vector SVG Icons (Zero Blurry Emojis) ─── */
 const SvgIcon = ({
@@ -52,6 +72,14 @@ const PlusIcon = ({ size = 14, className = "" }: { size?: number; className?: st
   </SvgIcon>
 );
 
+const ColumnPlusIcon = ({ size = 14, className = "" }: { size?: number; className?: string }) => (
+  <SvgIcon size={size} className={className}>
+    <rect x="3" y="3" width="8" height="18" rx="1.5" />
+    <path d="M17 8v8" />
+    <path d="M13 12h8" />
+  </SvgIcon>
+);
+
 const PrinterIcon = ({ size = 14, className = "" }: { size?: number; className?: string }) => (
   <SvgIcon size={size} className={className}>
     <polyline points="6 9 6 2 18 2 18 9" />
@@ -60,7 +88,7 @@ const PrinterIcon = ({ size = 14, className = "" }: { size?: number; className?:
   </SvgIcon>
 );
 
-const EditIcon = ({ size = 13, className = "" }: { size?: number; className?: string }) => (
+const EditIcon = ({ size = 12, className = "" }: { size?: number; className?: string }) => (
   <SvgIcon size={size} className={className}>
     <path d="M12 20h9" />
     <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
@@ -122,31 +150,65 @@ function formatQty(n: number): string {
   return Number.isInteger(n) ? String(n) : Number(n.toFixed(3)).toString();
 }
 
+function escapeHtml(text: string): string {
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 interface FolderRecipeCostSheetProps {
   folderName: string;
   initialBatchYield?: string | null;
+  initialSheetConfig?: RecipeSheetConfig | null;
   items: ExpenseFolderRecipeItem[];
   currencySymbol: string;
   shopName?: string;
   onItemSaved: (item: ExpenseFolderRecipeItem) => void;
   onItemDeleted: (id: number | string) => void;
   onBatchYieldSaved: (folderName: string, batchYield: string) => void;
+  onSheetConfigSaved?: (folderName: string, config: RecipeSheetConfig) => void;
   onLogTotalAsExpense?: (totalCost: number, folderName: string, batchYield: string) => void;
 }
 
 export default function FolderRecipeCostSheet({
   folderName,
   initialBatchYield = "",
+  initialSheetConfig = null,
   items,
   currencySymbol,
   shopName,
   onItemSaved,
   onItemDeleted,
   onBatchYieldSaved,
+  onSheetConfigSaved,
   onLogTotalAsExpense,
 }: FolderRecipeCostSheetProps) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+
+  const defaultHeaders = useMemo(() => getDefaultHeaders(currencySymbol), [currencySymbol]);
+
+  // Dynamic editable headers & custom columns (persisted per folder in DB!)
+  const [headers, setHeaders] = useState<RecipeSheetHeaders>(
+    () => initialSheetConfig?.headers || {}
+  );
+  const [customColumns, setCustomColumns] = useState<RecipeSheetCustomColumn[]>(
+    () => initialSheetConfig?.custom_columns || []
+  );
+
+  // Inline heading editing state (either built-in key or custom column id)
+  const [editingHeaderKey, setEditingHeaderKey] = useState<string | null>(null);
+  const [editingHeaderValue, setEditingHeaderValue] = useState("");
+
+  // "+ Add Column" inline panel state
+  const [showAddColumnBar, setShowAddColumnBar] = useState(false);
+  const [newColLabel, setNewColLabel] = useState("");
+  const [newColType, setNewColType] = useState<"text" | "number">("text");
+
+  // Mobile-friendly "Manage Headings" drawer
+  const [showMobileHeadingsPanel, setShowMobileHeadingsPanel] = useState(false);
 
   // Batch Yield inline edit (e.g. "2KG")
   const [batchYieldDraft, setBatchYieldDraft] = useState(initialBatchYield || "");
@@ -154,28 +216,137 @@ export default function FolderRecipeCostSheet({
 
   useEffect(() => {
     setBatchYieldDraft(initialBatchYield || "");
+    setHeaders(initialSheetConfig?.headers || {});
+    setCustomColumns(initialSheetConfig?.custom_columns || []);
     setEditingYield(false);
     setEditingId(null);
+    setEditingHeaderKey(null);
+    setShowAddColumnBar(false);
+    setShowMobileHeadingsPanel(false);
     setError(null);
-  }, [folderName, initialBatchYield]);
+  }, [folderName, initialBatchYield, initialSheetConfig]);
+
+  const getHeaderLabel = (key: BuiltInHeaderKey): string => {
+    const custom = headers[key];
+    return custom && custom.trim() ? custom.trim() : defaultHeaders[key];
+  };
+
+  // Persist updated sheet config to DB
+  const persistSheetConfig = (
+    nextHeaders: RecipeSheetHeaders,
+    nextCols: RecipeSheetCustomColumn[]
+  ) => {
+    const cleanConfig: RecipeSheetConfig = {
+      headers: nextHeaders,
+      custom_columns: nextCols,
+    };
+    setHeaders(nextHeaders);
+    setCustomColumns(nextCols);
+    onSheetConfigSaved?.(folderName, cleanConfig);
+
+    startTransition(async () => {
+      const res = await updateExpenseFolderSheetConfig(folderName, {
+        headers: nextHeaders as Record<string, string>,
+        custom_columns: nextCols,
+      });
+      if (res.error) {
+        setError(res.error);
+      }
+    });
+  };
+
+  const handleStartEditHeader = (key: string, currentLabel: string) => {
+    setEditingHeaderKey(key);
+    setEditingHeaderValue(currentLabel);
+  };
+
+  const handleCommitEditHeader = () => {
+    if (!editingHeaderKey) return;
+    const trimmed = editingHeaderValue.trim();
+
+    if (editingHeaderKey.startsWith("custom:")) {
+      const colId = editingHeaderKey.replace("custom:", "");
+      if (!trimmed) {
+        setEditingHeaderKey(null);
+        return;
+      }
+      const nextCols = customColumns.map((c) =>
+        c.id === colId ? { ...c, label: trimmed } : c
+      );
+      setEditingHeaderKey(null);
+      persistSheetConfig(headers, nextCols);
+    } else {
+      const builtInKey = editingHeaderKey as BuiltInHeaderKey;
+      const nextHeaders: RecipeSheetHeaders = { ...headers };
+      if (!trimmed || trimmed.toUpperCase() === defaultHeaders[builtInKey].toUpperCase()) {
+        delete nextHeaders[builtInKey];
+      } else {
+        nextHeaders[builtInKey] = trimmed;
+      }
+      setEditingHeaderKey(null);
+      persistSheetConfig(nextHeaders, customColumns);
+    }
+  };
+
+  const handleAddCustomColumn = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setError(null);
+    const label = newColLabel.trim();
+    if (!label) {
+      setError("Please enter a heading name for the new column (e.g. Supplier, Brand, Notes).");
+      return;
+    }
+
+    const id = `col_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const nextCols: RecipeSheetCustomColumn[] = [
+      ...customColumns,
+      { id, label, type: newColType },
+    ];
+    setNewColLabel("");
+    setNewColType("text");
+    setShowAddColumnBar(false);
+    persistSheetConfig(headers, nextCols);
+  };
+
+  const handleDeleteCustomColumn = (col: RecipeSheetCustomColumn) => {
+    if (!confirm(`Remove column "${col.label}" from this sheet?`)) return;
+    const nextCols = customColumns.filter((c) => c.id !== col.id);
+    persistSheetConfig(headers, nextCols);
+  };
 
   // New ingredient quick-add form state
-  const [newRow, setNewRow] = useState({
+  const [newRow, setNewRow] = useState<{
+    ingredient_name: string;
+    unit: string;
+    purchase_quantity: string;
+    purchase_cost: string;
+    quantity_needed: string;
+    custom_fields: Record<string, string>;
+  }>({
     ingredient_name: "",
     unit: "GM",
     purchase_quantity: "",
     purchase_cost: "",
     quantity_needed: "",
+    custom_fields: {},
   });
 
   // Inline row edit state
   const [editingId, setEditingId] = useState<number | string | null>(null);
-  const [editDraft, setEditDraft] = useState({
+  const [editDraft, setEditDraft] = useState<{
+    ingredient_name: string;
+    unit: string;
+    purchase_quantity: string;
+    purchase_cost: string;
+    quantity_needed: string;
+    custom_fields: Record<string, string>;
+  }>({
     ingredient_name: "",
     unit: "GM",
     purchase_quantity: "",
     purchase_cost: "",
     quantity_needed: "",
+    custom_fields: {},
   });
 
   const liveNewRowCost = useMemo(() => {
@@ -213,19 +384,19 @@ export default function FolderRecipeCostSheet({
     const qn = parseFloat(newRow.quantity_needed);
 
     if (!name) {
-      setError("Please enter an ingredient name (e.g. Sabaz Mirach, Tomato Paste).");
+      setError(`Please enter ${getHeaderLabel("ingredient_name")} (e.g. Sabaz Mirach, Tomato Paste).`);
       return;
     }
     if (isNaN(pq) || pq <= 0) {
-      setError("Purchase Quantity must be greater than 0.");
+      setError(`${getHeaderLabel("purchase_quantity")} must be greater than 0.`);
       return;
     }
     if (isNaN(pc) || pc < 0) {
-      setError("Purchase Cost must be 0 or greater.");
+      setError(`${getHeaderLabel("purchase_cost")} must be 0 or greater.`);
       return;
     }
     if (isNaN(qn) || qn < 0) {
-      setError("Quantity Needed must be 0 or greater.");
+      setError(`${getHeaderLabel("quantity_needed")} must be 0 or greater.`);
       return;
     }
 
@@ -237,6 +408,7 @@ export default function FolderRecipeCostSheet({
         purchase_quantity: pq,
         purchase_cost: pc,
         quantity_needed: qn,
+        custom_fields: newRow.custom_fields,
         sort_order: items.length,
       });
 
@@ -250,6 +422,7 @@ export default function FolderRecipeCostSheet({
           purchase_quantity: "",
           purchase_cost: "",
           quantity_needed: "",
+          custom_fields: {},
         });
       }
     });
@@ -264,6 +437,7 @@ export default function FolderRecipeCostSheet({
       purchase_quantity: String(item.purchase_quantity),
       purchase_cost: String(item.purchase_cost),
       quantity_needed: String(item.quantity_needed),
+      custom_fields: { ...(item.custom_fields || {}) },
     });
   };
 
@@ -275,19 +449,19 @@ export default function FolderRecipeCostSheet({
     const qn = parseFloat(editDraft.quantity_needed);
 
     if (!name) {
-      setError("Ingredient name cannot be empty.");
+      setError(`${getHeaderLabel("ingredient_name")} cannot be empty.`);
       return;
     }
     if (isNaN(pq) || pq <= 0) {
-      setError("Purchase Quantity must be greater than 0.");
+      setError(`${getHeaderLabel("purchase_quantity")} must be greater than 0.`);
       return;
     }
     if (isNaN(pc) || pc < 0) {
-      setError("Purchase Cost must be 0 or greater.");
+      setError(`${getHeaderLabel("purchase_cost")} must be 0 or greater.`);
       return;
     }
     if (isNaN(qn) || qn < 0) {
-      setError("Quantity Needed must be 0 or greater.");
+      setError(`${getHeaderLabel("quantity_needed")} must be 0 or greater.`);
       return;
     }
 
@@ -300,6 +474,7 @@ export default function FolderRecipeCostSheet({
         purchase_quantity: pq,
         purchase_cost: pc,
         quantity_needed: qn,
+        custom_fields: editDraft.custom_fields,
       });
       if (res.error) {
         setError(res.error);
@@ -339,7 +514,7 @@ export default function FolderRecipeCostSheet({
   };
 
   const handlePrintSheet = () => {
-    const printWindow = window.open("", "_blank", "width=920,height=860");
+    const printWindow = window.open("", "_blank", "width=980,height=860");
     if (!printWindow) {
       alert("Please allow pop-ups to print the recipe cost sheet.");
       return;
@@ -356,29 +531,48 @@ export default function FolderRecipeCostSheet({
       year: "numeric",
     });
 
+    const customHeaderCells = customColumns
+      .map(
+        (col) =>
+          `<th class="col-custom" style="text-align:${col.type === "number" ? "right" : "left"};">${escapeHtml(col.label.toUpperCase())}</th>`
+      )
+      .join("");
+
+    const totalColCount = 7 + customColumns.length;
+
     const rowsHtml = items
       .map((it, idx) => {
         const calc = computeIngredientCost(it.purchase_quantity, it.purchase_cost, it.quantity_needed);
+        const customCells = customColumns
+          .map((col) => {
+            const val = it.custom_fields?.[col.id] || "—";
+            return `<td style="text-align:${col.type === "number" ? "right;font-family:monospace;" : "left;"}">${escapeHtml(val)}</td>`;
+          })
+          .join("");
         return `
           <tr>
             <td style="text-align:center;font-weight:700;">${idx + 1}</td>
-            <td style="font-weight:700;text-transform:uppercase;">${it.ingredient_name}</td>
-            <td style="text-align:center;font-weight:600;">${it.unit}</td>
+            <td style="font-weight:700;text-transform:uppercase;">${escapeHtml(it.ingredient_name)}</td>
+            <td style="text-align:center;font-weight:600;">${escapeHtml(it.unit)}</td>
             <td style="text-align:right;font-family:monospace;">${formatQty(it.purchase_quantity)}</td>
             <td style="text-align:right;font-family:monospace;">${Number(it.purchase_cost).toFixed(2)}</td>
             <td style="text-align:right;font-family:monospace;">${formatQty(it.quantity_needed)}</td>
             <td style="text-align:right;font-family:monospace;font-weight:800;color:#0f172a;">${currencySymbol} ${calc.toFixed(2)}</td>
+            ${customCells}
           </tr>
         `;
       })
       .join("");
 
+    const trailingEmptyTds = customColumns.map(() => `<td></td>`).join("");
+
     const perUnitRow =
       parsedYield && totalRecipeCost > 0
         ? `
           <tr style="background:#f8fafc;">
-            <td colspan="6" style="text-align:right;font-weight:700;color:#475569;">COST PER 1 ${parsedYield.unit}</td>
+            <td colspan="6" style="text-align:right;font-weight:700;color:#475569;">COST PER 1 ${escapeHtml(parsedYield.unit)}</td>
             <td style="text-align:right;font-family:monospace;font-weight:800;color:#059669;">${currencySymbol} ${(totalRecipeCost / parsedYield.value).toFixed(2)}</td>
+            ${trailingEmptyTds}
           </tr>
         `
         : "";
@@ -387,7 +581,7 @@ export default function FolderRecipeCostSheet({
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>RECIPE COST - ${displayTitle}</title>
+  <title>RECIPE COST - ${escapeHtml(displayTitle)}</title>
   <style>
     @page { size: A4; margin: 12mm; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 0; padding: 20px; background: #fff; }
@@ -399,6 +593,7 @@ export default function FolderRecipeCostSheet({
     th.col-sn { background: #f1f5f9; color: #0f172a; text-align: center; }
     th.col-yellow { background: #fde047; color: #0f172a; }
     th.col-blue { background: #c7d2fe; color: #0f172a; }
+    th.col-custom { background: #ccfbf1; color: #0f172a; }
     tr.total-row td { background: #fef3c7; font-weight: 900; font-size: 13px; border-top: 2px solid #0f172a; }
     @media print { .no-print { display: none !important; } }
   </style>
@@ -411,9 +606,9 @@ export default function FolderRecipeCostSheet({
   </div>
   <div class="top-bar">
     <div>
-      <div style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;">${shopName || "KITCHEN COSTING"}</div>
+      <div style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;">${escapeHtml(shopName || "KITCHEN COSTING")}</div>
       <h1 class="sheet-title">RECIPE COST</h1>
-      <div class="recipe-name">NAME = ${displayTitle}</div>
+      <div class="recipe-name">NAME = ${escapeHtml(displayTitle)}</div>
     </div>
     <div style="text-align: right; font-size: 11px; color: #475569;">
       <div>Date: <b>${dateStr}</b></div>
@@ -423,23 +618,25 @@ export default function FolderRecipeCostSheet({
   <table>
     <thead>
       <tr>
-        <th class="col-sn" style="width: 44px;">SN</th>
-        <th class="col-yellow" style="text-align:left;">INGREDIENTS</th>
-        <th class="col-blue" style="width: 68px; text-align:center;">UNIT</th>
-        <th class="col-yellow" style="text-align:right;">PURCHASE QUANTITY</th>
-        <th class="col-blue" style="text-align:right;">COST (${currencySymbol.trim()})</th>
-        <th class="col-yellow" style="text-align:right;">QUANTITY NEED FOR THE RECIPE</th>
-        <th class="col-blue" style="text-align:right;">CALCULATED COST OF THE INGREDIENT</th>
+        <th class="col-sn" style="width: 44px;">${escapeHtml(getHeaderLabel("sn").toUpperCase())}</th>
+        <th class="col-yellow" style="text-align:left;">${escapeHtml(getHeaderLabel("ingredient_name").toUpperCase())}</th>
+        <th class="col-blue" style="width: 68px; text-align:center;">${escapeHtml(getHeaderLabel("unit").toUpperCase())}</th>
+        <th class="col-yellow" style="text-align:right;">${escapeHtml(getHeaderLabel("purchase_quantity").toUpperCase())}</th>
+        <th class="col-blue" style="text-align:right;">${escapeHtml(getHeaderLabel("purchase_cost").toUpperCase())}</th>
+        <th class="col-yellow" style="text-align:right;">${escapeHtml(getHeaderLabel("quantity_needed").toUpperCase())}</th>
+        <th class="col-blue" style="text-align:right;">${escapeHtml(getHeaderLabel("calculated_cost").toUpperCase())}</th>
+        ${customHeaderCells}
       </tr>
     </thead>
     <tbody>
       ${
         rowsHtml ||
-        `<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">No ingredients added yet.</td></tr>`
+        `<tr><td colspan="${totalColCount}" style="text-align:center;color:#64748b;padding:18px;">No ingredients added yet.</td></tr>`
       }
       <tr class="total-row">
         <td colspan="6" style="text-align:right;">TOTAL RECIPE COST</td>
         <td style="text-align:right;font-family:monospace;">${currencySymbol} ${totalRecipeCost.toFixed(2)}</td>
+        ${trailingEmptyTds}
       </tr>
       ${perUnitRow}
     </tbody>
@@ -450,6 +647,76 @@ export default function FolderRecipeCostSheet({
     printWindow.document.open();
     printWindow.document.write(html);
     printWindow.document.close();
+  };
+
+  /* Helper to render an inline-editable column heading inside <th> */
+  const renderEditableTh = (
+    editKey: string,
+    label: string,
+    align: "left" | "center" | "right",
+    customCol?: RecipeSheetCustomColumn
+  ) => {
+    const isEditingThis = editingHeaderKey === editKey;
+
+    if (isEditingThis) {
+      return (
+        <div className="flex items-center gap-1">
+          <input
+            type="text"
+            autoFocus
+            value={editingHeaderValue}
+            onChange={(e) => setEditingHeaderValue(e.target.value)}
+            onBlur={handleCommitEditHeader}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleCommitEditHeader();
+              }
+              if (e.key === "Escape") {
+                setEditingHeaderKey(null);
+              }
+            }}
+            className="w-full min-w-[60px] px-1.5 py-0.5 rounded bg-white border border-slate-900 text-[10.5px] font-black text-slate-900 uppercase focus:outline-none"
+          />
+        </div>
+      );
+    }
+
+    const justify =
+      align === "right"
+        ? "justify-end"
+        : align === "center"
+        ? "justify-center"
+        : "justify-start";
+
+    return (
+      <div className={`flex items-center gap-1 group ${justify}`}>
+        <button
+          type="button"
+          onClick={() => handleStartEditHeader(editKey, label)}
+          title="Click to edit column heading"
+          className="inline-flex items-center gap-1 cursor-pointer hover:underline decoration-dotted underline-offset-2 text-inherit uppercase font-black tracking-wide"
+        >
+          <span>{label}</span>
+          <span className="opacity-35 group-hover:opacity-100 transition-opacity">
+            <EditIcon size={10} />
+          </span>
+        </button>
+        {customCol && (
+          <button
+            type="button"
+            onClick={(ev) => {
+              ev.stopPropagation();
+              handleDeleteCustomColumn(customCol);
+            }}
+            title={`Remove "${customCol.label}" column`}
+            className="w-4 h-4 rounded hover:bg-red-100 text-teal-800/50 hover:text-red-600 inline-flex items-center justify-center cursor-pointer transition ml-0.5"
+          >
+            <CloseIcon size={10} />
+          </button>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -529,7 +796,7 @@ export default function FolderRecipeCostSheet({
               )}
 
               <span className="text-[11px] text-slate-500 font-medium hidden sm:inline">
-                Formula: (Cost &divide; Purchase Qty) &times; Qty Needed
+                Click any table heading to rename it, or add custom columns.
               </span>
             </div>
           </div>
@@ -537,6 +804,33 @@ export default function FolderRecipeCostSheet({
 
         {/* Sheet Actions */}
         <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setShowAddColumnBar((prev) => !prev);
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
+              showAddColumnBar
+                ? "bg-teal-600 text-white border-teal-600 shadow-2xs"
+                : "bg-teal-50 hover:bg-teal-600 text-teal-800 hover:text-white border-teal-200 hover:border-teal-600"
+            }`}
+            title="Add a new heading column with data field"
+          >
+            <ColumnPlusIcon size={13} />
+            <span>Add Column</span>
+          </button>
+
+          {/* Mobile Headings Edit Button (< md only) */}
+          <button
+            type="button"
+            onClick={() => setShowMobileHeadingsPanel((prev) => !prev)}
+            className="md:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition cursor-pointer"
+          >
+            <EditIcon size={12} />
+            <span>Edit Headings</span>
+          </button>
+
           {onLogTotalAsExpense && totalRecipeCost > 0 && (
             <button
               type="button"
@@ -560,6 +854,133 @@ export default function FolderRecipeCostSheet({
         </div>
       </div>
 
+      {/* ─── Inline "+ Add Column" Bar ─── */}
+      {showAddColumnBar && (
+        <form
+          onSubmit={handleAddCustomColumn}
+          className="px-4 py-3 bg-teal-50/70 border-b border-teal-200/80 flex flex-col sm:flex-row sm:items-center gap-2.5"
+        >
+          <div className="flex items-center gap-2 text-teal-900 font-extrabold text-xs shrink-0">
+            <ColumnPlusIcon size={14} />
+            <span>New Heading + Field:</span>
+          </div>
+          <input
+            type="text"
+            autoFocus
+            placeholder="Heading name (e.g. Supplier, Brand, Notes, Wastage...)"
+            value={newColLabel}
+            onChange={(e) => setNewColLabel(e.target.value)}
+            className="flex-1 px-3 py-1.5 rounded-lg border border-teal-300 bg-white text-xs font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-400"
+          />
+          <select
+            value={newColType}
+            onChange={(e) => setNewColType(e.target.value === "number" ? "number" : "text")}
+            className="px-2.5 py-1.5 rounded-lg border border-teal-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
+            title="Field input type"
+          >
+            <option value="text">Text Field</option>
+            <option value="number">Number Field</option>
+          </select>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="submit"
+              disabled={isPending}
+              className="px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold cursor-pointer transition shadow-2xs"
+            >
+              Add Column
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAddColumnBar(false)}
+              className="p-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 cursor-pointer"
+              title="Close"
+            >
+              <CloseIcon size={13} />
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* ─── Mobile Headings Manager Panel (< md) ─── */}
+      {showMobileHeadingsPanel && (
+        <div className="md:hidden px-4 py-3 bg-amber-50/70 border-b border-amber-200 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-extrabold uppercase text-amber-900">
+              Rename Column Headings
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowMobileHeadingsPanel(false)}
+              className="p-1 rounded-md bg-white text-slate-500 border border-slate-200"
+            >
+              <CloseIcon size={12} />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                "ingredient_name",
+                "unit",
+                "purchase_quantity",
+                "purchase_cost",
+                "quantity_needed",
+                "calculated_cost",
+              ] as BuiltInHeaderKey[]
+            ).map((key) => (
+              <div key={key}>
+                <label className="text-[9.5px] font-bold text-slate-500 uppercase">
+                  {defaultHeaders[key]}
+                </label>
+                <input
+                  type="text"
+                  defaultValue={getHeaderLabel(key)}
+                  onBlur={(e) => {
+                    const val = e.target.value.trim();
+                    const nextHeaders = { ...headers };
+                    if (!val || val.toUpperCase() === defaultHeaders[key].toUpperCase()) {
+                      delete nextHeaders[key];
+                    } else {
+                      nextHeaders[key] = val;
+                    }
+                    persistSheetConfig(nextHeaders, customColumns);
+                  }}
+                  className="w-full px-2 py-1 rounded-md border border-amber-300 bg-white text-xs font-bold text-slate-900"
+                />
+              </div>
+            ))}
+            {customColumns.map((col) => (
+              <div key={col.id} className="col-span-2 flex items-end gap-1.5">
+                <div className="flex-1">
+                  <label className="text-[9.5px] font-bold text-teal-700 uppercase">
+                    Custom ({col.type})
+                  </label>
+                  <input
+                    type="text"
+                    defaultValue={col.label}
+                    onBlur={(e) => {
+                      const val = e.target.value.trim();
+                      if (!val) return;
+                      const nextCols = customColumns.map((c) =>
+                        c.id === col.id ? { ...c, label: val } : c
+                      );
+                      persistSheetConfig(headers, nextCols);
+                    }}
+                    className="w-full px-2 py-1 rounded-md border border-teal-300 bg-white text-xs font-bold text-slate-900"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCustomColumn(col)}
+                  className="px-2 py-1.5 rounded-md bg-red-50 text-red-600 border border-red-200 text-xs font-bold"
+                >
+                  <TrashIcon size={12} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Error Message */}
       {error && (
         <div className="mx-4 mt-3 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
@@ -572,27 +993,45 @@ export default function FolderRecipeCostSheet({
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="border-b border-slate-200 text-[10.5px] font-black uppercase tracking-wide">
-              <th className="py-2.5 px-3 bg-slate-100 text-slate-700 text-center w-12 border-r border-slate-200">
-                SN
+              <th className="py-2.5 px-3 bg-slate-100 text-slate-700 text-center w-14 border-r border-slate-200">
+                {renderEditableTh("sn", getHeaderLabel("sn"), "center")}
               </th>
               <th className="py-2.5 px-3 bg-amber-100/90 text-amber-950 border-r border-amber-200/80 min-w-[170px]">
-                Ingredients
+                {renderEditableTh("ingredient_name", getHeaderLabel("ingredient_name"), "left")}
               </th>
               <th className="py-2.5 px-3 bg-indigo-100/80 text-indigo-950 text-center border-r border-indigo-200/80 w-24">
-                Unit
+                {renderEditableTh("unit", getHeaderLabel("unit"), "center")}
               </th>
               <th className="py-2.5 px-3 bg-amber-100/90 text-amber-950 text-right border-r border-amber-200/80 w-32">
-                Purchase Qty
+                {renderEditableTh("purchase_quantity", getHeaderLabel("purchase_quantity"), "right")}
               </th>
               <th className="py-2.5 px-3 bg-indigo-100/80 text-indigo-950 text-right border-r border-indigo-200/80 w-28">
-                Cost ({currencySymbol.trim()})
+                {renderEditableTh("purchase_cost", getHeaderLabel("purchase_cost"), "right")}
               </th>
-              <th className="py-2.5 px-3 bg-amber-100/90 text-amber-950 text-right border-r border-amber-200/80 w-36">
-                Qty Needed
+              <th className="py-2.5 px-3 bg-amber-100/90 text-amber-950 text-right border-r border-amber-200/80 w-32">
+                {renderEditableTh("quantity_needed", getHeaderLabel("quantity_needed"), "right")}
               </th>
               <th className="py-2.5 px-3 bg-indigo-100/80 text-indigo-950 text-right border-r border-indigo-200/80 w-36">
-                Calculated Cost
+                {renderEditableTh("calculated_cost", getHeaderLabel("calculated_cost"), "right")}
               </th>
+
+              {/* Dynamic Custom Columns */}
+              {customColumns.map((col) => (
+                <th
+                  key={col.id}
+                  className={`py-2.5 px-3 bg-teal-100/85 text-teal-950 border-r border-teal-200/80 min-w-[125px] ${
+                    col.type === "number" ? "text-right" : "text-left"
+                  }`}
+                >
+                  {renderEditableTh(
+                    `custom:${col.id}`,
+                    col.label,
+                    col.type === "number" ? "right" : "left",
+                    col
+                  )}
+                </th>
+              ))}
+
               <th className="py-2.5 px-3 bg-slate-100 text-slate-600 text-center w-24">
                 Actions
               </th>
@@ -699,6 +1138,41 @@ export default function FolderRecipeCostSheet({
                     {currencySymbol} {calcCost.toFixed(2)}
                   </td>
 
+                  {/* Custom Column Data Cells */}
+                  {customColumns.map((col) => (
+                    <td
+                      key={col.id}
+                      className={`py-2 px-3 border-r border-slate-100 ${
+                        col.type === "number" ? "text-right font-mono" : "text-left"
+                      }`}
+                    >
+                      {isEditing ? (
+                        <input
+                          type={col.type === "number" ? "number" : "text"}
+                          step={col.type === "number" ? "any" : undefined}
+                          placeholder={col.label}
+                          value={editDraft.custom_fields[col.id] ?? ""}
+                          onChange={(e) =>
+                            setEditDraft({
+                              ...editDraft,
+                              custom_fields: {
+                                ...editDraft.custom_fields,
+                                [col.id]: e.target.value,
+                              },
+                            })
+                          }
+                          className={`w-full px-2 py-1 rounded-md border border-teal-400 bg-white text-xs font-semibold text-slate-900 focus:outline-none ${
+                            col.type === "number" ? "text-right font-mono" : ""
+                          }`}
+                        />
+                      ) : (
+                        <span className="text-slate-700 font-medium">
+                          {item.custom_fields?.[col.id] || "—"}
+                        </span>
+                      )}
+                    </td>
+                  ))}
+
                   <td className="py-2 px-2.5 text-center">
                     {isEditing ? (
                       <div className="inline-flex items-center gap-1">
@@ -754,7 +1228,7 @@ export default function FolderRecipeCostSheet({
               <td className="py-2 px-2.5 border-r border-slate-200/70">
                 <input
                   type="text"
-                  placeholder="Ingredient (e.g. Sabaz Mirach)"
+                  placeholder={`Enter ${getHeaderLabel("ingredient_name")}...`}
                   value={newRow.ingredient_name}
                   onChange={(e) => setNewRow({ ...newRow, ingredient_name: e.target.value })}
                   onKeyDown={(e) => {
@@ -833,6 +1307,37 @@ export default function FolderRecipeCostSheet({
               <td className="py-2 px-3 text-right font-mono font-extrabold text-emerald-700 bg-emerald-50/50 border-r border-slate-200/70 whitespace-nowrap">
                 {currencySymbol} {liveNewRowCost.toFixed(2)}
               </td>
+
+              {/* Custom Column Quick-Add Inputs */}
+              {customColumns.map((col) => (
+                <td key={col.id} className="py-2 px-2 border-r border-slate-200/70">
+                  <input
+                    type={col.type === "number" ? "number" : "text"}
+                    step={col.type === "number" ? "any" : undefined}
+                    placeholder={col.label}
+                    value={newRow.custom_fields[col.id] ?? ""}
+                    onChange={(e) =>
+                      setNewRow({
+                        ...newRow,
+                        custom_fields: {
+                          ...newRow.custom_fields,
+                          [col.id]: e.target.value,
+                        },
+                      })
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddRow();
+                      }
+                    }}
+                    className={`w-full px-2 py-1.5 rounded-lg border border-teal-300 bg-white text-xs font-semibold text-slate-900 placeholder-slate-400 focus:border-teal-500 focus:outline-none ${
+                      col.type === "number" ? "text-right font-mono" : ""
+                    }`}
+                  />
+                </td>
+              ))}
+
               <td className="py-2 px-2 text-center">
                 <button
                   type="button"
@@ -867,7 +1372,7 @@ export default function FolderRecipeCostSheet({
                 <div key={item.id} className="p-3.5 bg-amber-50/40 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-extrabold text-amber-900 uppercase">
-                      Edit Ingredient #{idx + 1}
+                      Edit Row #{idx + 1}
                     </span>
                     <span className="font-mono text-xs font-black text-emerald-700">
                       {currencySymbol} {calcCost.toFixed(2)}
@@ -878,7 +1383,7 @@ export default function FolderRecipeCostSheet({
                       type="text"
                       value={editDraft.ingredient_name}
                       onChange={(e) => setEditDraft({ ...editDraft, ingredient_name: e.target.value })}
-                      placeholder="Ingredient"
+                      placeholder={getHeaderLabel("ingredient_name")}
                       className="col-span-2 px-2.5 py-1.5 rounded-lg border border-amber-400 bg-white text-xs font-bold text-slate-900"
                     />
                     <select
@@ -895,7 +1400,9 @@ export default function FolderRecipeCostSheet({
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase">Buy Qty</label>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase truncate block">
+                        {getHeaderLabel("purchase_quantity")}
+                      </label>
                       <input
                         type="number"
                         step="any"
@@ -906,7 +1413,9 @@ export default function FolderRecipeCostSheet({
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase">Cost</label>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase truncate block">
+                        {getHeaderLabel("purchase_cost")}
+                      </label>
                       <input
                         type="number"
                         step="any"
@@ -917,7 +1426,9 @@ export default function FolderRecipeCostSheet({
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase">Needed</label>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase truncate block">
+                        {getHeaderLabel("quantity_needed")}
+                      </label>
                       <input
                         type="number"
                         step="any"
@@ -928,6 +1439,32 @@ export default function FolderRecipeCostSheet({
                       />
                     </div>
                   </div>
+                  {customColumns.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {customColumns.map((col) => (
+                        <div key={col.id}>
+                          <label className="text-[10px] font-bold text-teal-700 uppercase truncate block">
+                            {col.label}
+                          </label>
+                          <input
+                            type={col.type === "number" ? "number" : "text"}
+                            step={col.type === "number" ? "any" : undefined}
+                            value={editDraft.custom_fields[col.id] ?? ""}
+                            onChange={(e) =>
+                              setEditDraft({
+                                ...editDraft,
+                                custom_fields: {
+                                  ...editDraft.custom_fields,
+                                  [col.id]: e.target.value,
+                                },
+                              })
+                            }
+                            className="w-full px-2 py-1.5 rounded-lg border border-teal-300 bg-white text-xs font-semibold text-slate-900"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className="flex items-center justify-end gap-2 pt-1">
                     <button
                       type="button"
@@ -966,7 +1503,9 @@ export default function FolderRecipeCostSheet({
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-[10px] font-bold uppercase text-slate-400">Calc Cost</div>
+                    <div className="text-[10px] font-bold uppercase text-slate-400">
+                      {getHeaderLabel("calculated_cost")}
+                    </div>
                     <div className="font-mono font-black text-emerald-700 text-sm">
                       {currencySymbol} {calcCost.toFixed(2)}
                     </div>
@@ -975,24 +1514,46 @@ export default function FolderRecipeCostSheet({
 
                 <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-2 border border-slate-100 text-center">
                   <div>
-                    <div className="text-[9.5px] font-bold uppercase text-slate-400">Buy Qty</div>
+                    <div className="text-[9.5px] font-bold uppercase text-slate-400 truncate">
+                      {getHeaderLabel("purchase_quantity")}
+                    </div>
                     <div className="font-mono text-xs font-bold text-slate-800">
                       {formatQty(item.purchase_quantity)} {item.unit}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[9.5px] font-bold uppercase text-slate-400">Buy Cost</div>
+                    <div className="text-[9.5px] font-bold uppercase text-slate-400 truncate">
+                      {getHeaderLabel("purchase_cost")}
+                    </div>
                     <div className="font-mono text-xs font-bold text-slate-800">
                       {currencySymbol} {Number(item.purchase_cost).toFixed(2)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[9.5px] font-bold uppercase text-slate-400">Qty Needed</div>
+                    <div className="text-[9.5px] font-bold uppercase text-slate-400 truncate">
+                      {getHeaderLabel("quantity_needed")}
+                    </div>
                     <div className="font-mono text-xs font-bold text-amber-800">
                       {formatQty(item.quantity_needed)} {item.unit}
                     </div>
                   </div>
                 </div>
+
+                {customColumns.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {customColumns.map((col) => (
+                      <div
+                        key={col.id}
+                        className="px-2 py-1 rounded-md bg-teal-50/70 border border-teal-200/70 text-[11px]"
+                      >
+                        <span className="font-bold text-teal-800 uppercase">{col.label}: </span>
+                        <span className="font-semibold text-slate-800">
+                          {item.custom_fields?.[col.id] || "—"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <div className="flex items-center justify-end gap-1.5">
                   <button
@@ -1022,7 +1583,7 @@ export default function FolderRecipeCostSheet({
         <form onSubmit={handleAddRow} className="p-3.5 bg-slate-50/90 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-700">
-              + Add Ingredient
+              + Add Row
             </span>
             <span className="text-xs font-mono font-black text-emerald-700">
               Calc: {currencySymbol} {liveNewRowCost.toFixed(2)}
@@ -1031,7 +1592,7 @@ export default function FolderRecipeCostSheet({
           <div className="grid grid-cols-3 gap-2">
             <input
               type="text"
-              placeholder="Ingredient name"
+              placeholder={getHeaderLabel("ingredient_name")}
               value={newRow.ingredient_name}
               onChange={(e) => setNewRow({ ...newRow, ingredient_name: e.target.value })}
               className="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900"
@@ -1053,7 +1614,7 @@ export default function FolderRecipeCostSheet({
               type="number"
               step="any"
               min="0"
-              placeholder="Buy Qty"
+              placeholder={getHeaderLabel("purchase_quantity")}
               value={newRow.purchase_quantity}
               onChange={(e) => setNewRow({ ...newRow, purchase_quantity: e.target.value })}
               className="px-2 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono font-bold text-slate-900"
@@ -1062,7 +1623,7 @@ export default function FolderRecipeCostSheet({
               type="number"
               step="any"
               min="0"
-              placeholder={`Cost (${currencySymbol.trim()})`}
+              placeholder={getHeaderLabel("purchase_cost")}
               value={newRow.purchase_cost}
               onChange={(e) => setNewRow({ ...newRow, purchase_cost: e.target.value })}
               className="px-2 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono font-bold text-slate-900"
@@ -1071,12 +1632,35 @@ export default function FolderRecipeCostSheet({
               type="number"
               step="any"
               min="0"
-              placeholder="Qty Needed"
+              placeholder={getHeaderLabel("quantity_needed")}
               value={newRow.quantity_needed}
               onChange={(e) => setNewRow({ ...newRow, quantity_needed: e.target.value })}
               className="px-2 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono font-bold text-slate-900"
             />
           </div>
+          {customColumns.length > 0 && (
+            <div className="grid grid-cols-2 gap-2">
+              {customColumns.map((col) => (
+                <input
+                  key={col.id}
+                  type={col.type === "number" ? "number" : "text"}
+                  step={col.type === "number" ? "any" : undefined}
+                  placeholder={col.label}
+                  value={newRow.custom_fields[col.id] ?? ""}
+                  onChange={(e) =>
+                    setNewRow({
+                      ...newRow,
+                      custom_fields: {
+                        ...newRow.custom_fields,
+                        [col.id]: e.target.value,
+                      },
+                    })
+                  }
+                  className="px-2.5 py-2 rounded-lg border border-teal-300 bg-white text-xs font-semibold text-slate-900"
+                />
+              ))}
+            </div>
+          )}
           <button
             type="submit"
             disabled={isPending}

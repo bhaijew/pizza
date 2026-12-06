@@ -2983,7 +2983,17 @@ export async function deleteExpense(id: number | string): Promise<{ error: strin
 }
 
 export async function fetchExpenseFolders(): Promise<{
-  data: { id: number; name: string; shop_id?: number | null; created_at?: string }[];
+  data: {
+    id: number;
+    name: string;
+    batch_yield?: string | null;
+    sheet_config?: {
+      headers?: Record<string, string>;
+      custom_columns?: { id: string; label: string; type: "text" | "number" }[];
+    } | null;
+    shop_id?: number | null;
+    created_at?: string;
+  }[];
   error: string | null;
 }> {
   await requireAdmin();
@@ -3117,6 +3127,7 @@ export async function fetchExpenseFolderRecipeItems(): Promise<{
     purchase_quantity: number;
     purchase_cost: number;
     quantity_needed: number;
+    custom_fields?: Record<string, string>;
     sort_order?: number;
     created_at?: string;
     updated_at?: string;
@@ -3152,6 +3163,10 @@ export async function fetchExpenseFolderRecipeItems(): Promise<{
         purchase_quantity: Number(row.purchase_quantity) || 0,
         purchase_cost: Number(row.purchase_cost) || 0,
         quantity_needed: Number(row.quantity_needed) || 0,
+        custom_fields:
+          row.custom_fields && typeof row.custom_fields === "object"
+            ? row.custom_fields
+            : {},
       })),
       error: null,
     };
@@ -3168,6 +3183,7 @@ export async function upsertExpenseFolderRecipeItem(input: {
   purchase_quantity: number;
   purchase_cost: number;
   quantity_needed: number;
+  custom_fields?: Record<string, string>;
   sort_order?: number;
 }): Promise<{
   error: string | null;
@@ -3180,6 +3196,7 @@ export async function upsertExpenseFolderRecipeItem(input: {
     purchase_quantity: number;
     purchase_cost: number;
     quantity_needed: number;
+    custom_fields?: Record<string, string>;
     sort_order?: number;
     created_at?: string;
     updated_at?: string;
@@ -3199,6 +3216,15 @@ export async function upsertExpenseFolderRecipeItem(input: {
   const purchase_quantity = Number(input.purchase_quantity);
   const purchase_cost = Number(input.purchase_cost);
   const quantity_needed = Number(input.quantity_needed);
+
+  const sanitizedCustomFields: Record<string, string> = {};
+  if (input.custom_fields && typeof input.custom_fields === "object") {
+    for (const [k, v] of Object.entries(input.custom_fields)) {
+      if (k && v !== undefined && v !== null) {
+        sanitizedCustomFields[k] = String(v).trim();
+      }
+    }
+  }
 
   if (!folder_name) return { error: "Folder name is required." };
   if (!ingredient_name) return { error: "Please enter ingredient name." };
@@ -3228,6 +3254,7 @@ export async function upsertExpenseFolderRecipeItem(input: {
     purchase_quantity,
     purchase_cost,
     quantity_needed,
+    custom_fields: sanitizedCustomFields,
     updated_at: new Date().toISOString(),
   };
 
@@ -3252,6 +3279,10 @@ export async function upsertExpenseFolderRecipeItem(input: {
             purchase_quantity: Number((data as any).purchase_quantity) || 0,
             purchase_cost: Number((data as any).purchase_cost) || 0,
             quantity_needed: Number((data as any).quantity_needed) || 0,
+            custom_fields:
+              (data as any).custom_fields && typeof (data as any).custom_fields === "object"
+                ? (data as any).custom_fields
+                : {},
           }
         : undefined,
     };
@@ -3277,6 +3308,10 @@ export async function upsertExpenseFolderRecipeItem(input: {
           purchase_quantity: Number((data as any).purchase_quantity) || 0,
           purchase_cost: Number((data as any).purchase_cost) || 0,
           quantity_needed: Number((data as any).quantity_needed) || 0,
+          custom_fields:
+            (data as any).custom_fields && typeof (data as any).custom_fields === "object"
+              ? (data as any).custom_fields
+              : {},
         }
       : undefined,
   };
@@ -3335,6 +3370,75 @@ export async function updateExpenseFolderBatchYield(
   let updateQ = db
     .from("expense_folders")
     .update({ batch_yield: cleanYield })
+    .ilike("name", trimmed);
+  if (activeShop.shopId) {
+    updateQ = updateQ.eq("shop_id", activeShop.shopId);
+  } else {
+    updateQ = updateQ.is("shop_id", null);
+  }
+
+  const { error } = await updateQ;
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/expenses");
+  return { error: null };
+}
+
+export async function updateExpenseFolderSheetConfig(
+  folderName: string,
+  sheetConfig: {
+    headers?: Record<string, string>;
+    custom_columns?: { id: string; label: string; type: "text" | "number" }[];
+  }
+): Promise<{ error: string | null }> {
+  await requireAdmin();
+  const db = createAdminClient();
+  const activeShop = await getActiveShopContext();
+
+  if (!isServiceRoleConfigured()) {
+    return { error: SERVICE_ROLE_ERROR };
+  }
+
+  const trimmed = (folderName || "").trim();
+  if (!trimmed) return { error: "Folder name is required." };
+
+  const cleanHeaders: Record<string, string> = {};
+  if (sheetConfig?.headers && typeof sheetConfig.headers === "object") {
+    for (const [k, v] of Object.entries(sheetConfig.headers)) {
+      const val = String(v || "").trim();
+      if (val) cleanHeaders[k] = val;
+    }
+  }
+
+  const cleanCols = Array.isArray(sheetConfig?.custom_columns)
+    ? sheetConfig.custom_columns
+        .filter((c) => c && c.id && String(c.label || "").trim())
+        .map((c) => ({
+          id: String(c.id).trim(),
+          label: String(c.label).trim(),
+          type: (c.type === "number" ? "number" : "text") as "text" | "number",
+        }))
+    : [];
+
+  const sanitizedConfig = {
+    headers: cleanHeaders,
+    custom_columns: cleanCols,
+  };
+
+  // Ensure folder exists first
+  try {
+    await db.from("expense_folders").insert({
+      name: trimmed,
+      shop_id: activeShop.shopId || null,
+      sheet_config: sanitizedConfig,
+    });
+  } catch {
+    // Ignore if already exists
+  }
+
+  let updateQ = db
+    .from("expense_folders")
+    .update({ sheet_config: sanitizedConfig })
     .ilike("name", trimmed);
   if (activeShop.shopId) {
     updateQ = updateQ.eq("shop_id", activeShop.shopId);

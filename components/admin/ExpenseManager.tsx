@@ -11,7 +11,7 @@
  * - Financial KPIs & Daily Closing Integration
  */
 import { useState, useTransition, useMemo, useEffect } from "react";
-import type { Expense, ExpenseFolder, ExpenseFolderRecipeItem } from "@/types/menu";
+import type { Expense, ExpenseFolder, ExpenseFolderRecipeItem, RecipeSheetConfig } from "@/types/menu";
 import {
   createExpense,
   deleteExpense,
@@ -244,6 +244,15 @@ export default function ExpenseManager({
     for (const f of initialFolders) {
       if (f.name && f.batch_yield) {
         map[f.name.trim().toLowerCase()] = f.batch_yield.trim();
+      }
+    }
+    return map;
+  });
+  const [folderSheetConfigs, setFolderSheetConfigs] = useState<Record<string, RecipeSheetConfig>>(() => {
+    const map: Record<string, RecipeSheetConfig> = {};
+    for (const f of initialFolders) {
+      if (f.name && f.sheet_config && typeof f.sheet_config === "object") {
+        map[f.name.trim().toLowerCase()] = f.sheet_config;
       }
     }
     return map;
@@ -1887,6 +1896,7 @@ export default function ExpenseManager({
           <FolderRecipeCostSheet
             folderName={selectedFolder}
             initialBatchYield={folderBatchYields[selectedFolder.toLowerCase()] || ""}
+            initialSheetConfig={folderSheetConfigs[selectedFolder.toLowerCase()] || null}
             items={activeFolderRecipeItems}
             currencySymbol={currencySymbol}
             shopName={shopName}
@@ -1910,6 +1920,12 @@ export default function ExpenseManager({
               setFolderBatchYields((prev) => ({
                 ...prev,
                 [fName.trim().toLowerCase()]: yieldVal,
+              }));
+            }}
+            onSheetConfigSaved={(fName, cfg) => {
+              setFolderSheetConfigs((prev) => ({
+                ...prev,
+                [fName.trim().toLowerCase()]: cfg,
               }));
             }}
             onLogTotalAsExpense={handleLogRecipeTotalAsExpense}
