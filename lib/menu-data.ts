@@ -247,6 +247,8 @@ export interface ShopSettings {
   membership_card_bg_image?: string;
   // Product Cost Price & Daily Closing Cost Tracking System
   cost_system_enabled?: boolean;
+  // Excel-style Recipe Cost Calculator Sheet inside Expense Folders
+  recipe_cost_sheet_enabled?: boolean;
 }
 
 export const DEFAULT_SETTINGS: ShopSettings = {
@@ -299,6 +301,7 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   menu2_theme: "ruby_gold",
   menu2_requested_at: null,
   cost_system_enabled: false,
+  recipe_cost_sheet_enabled: false,
 };
 
 export async function fetchShopBySlugOrId(identifier: string | number): Promise<any | null> {
@@ -424,6 +427,7 @@ export async function fetchSettings(shopId?: number | null): Promise<ShopSetting
               membership_card_perks: ff.membership_card_perks || "Buy 1 Get 1 Free on all Pizzas",
               membership_card_bg_image: ff.membership_card_bg_image || DEFAULT_SETTINGS.membership_card_bg_image,
               cost_system_enabled: Boolean(ff.cost_system_enabled),
+              recipe_cost_sheet_enabled: Boolean(ff.recipe_cost_sheet_enabled),
             };
           }
         } catch {
@@ -490,6 +494,7 @@ export async function fetchSettings(shopId?: number | null): Promise<ShopSetting
               membership_card_perks: ff.membership_card_perks || "Buy 1 Get 1 Free on all Pizzas",
               membership_card_bg_image: ff.membership_card_bg_image || DEFAULT_SETTINGS.membership_card_bg_image,
               cost_system_enabled: Boolean(ff.cost_system_enabled),
+              recipe_cost_sheet_enabled: Boolean(ff.recipe_cost_sheet_enabled),
             } as ShopSettings;
           }
         } catch {

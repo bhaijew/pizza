@@ -85,6 +85,9 @@ export default function SettingsForm({
   const [costSystemEnabled, setCostSystemEnabled] = useState<boolean>(
     Boolean(initialSettings.cost_system_enabled)
   );
+  const [recipeCostSheetEnabled, setRecipeCostSheetEnabled] = useState<boolean>(
+    Boolean(initialSettings.recipe_cost_sheet_enabled)
+  );
 
   const [whatsappSessionId, setWhatsappSessionId] = useState(initialSettings.whatsapp_session_id || "");
   const whatsappApiKey = initialSettings.whatsapp_api_key || "";
@@ -1441,6 +1444,139 @@ export default function SettingsForm({
                 />
               </span>
               <span>{costSystemEnabled ? "Cost System ON" : "Cost System OFF"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ─── CARD 6.6: Recipe Cost Calculator Sheet in Expense Folders (ON / OFF) ─── */}
+        <div
+          style={{
+            background: "#ffffff",
+            border: recipeCostSheetEnabled ? "1.5px solid #f59e0b" : "1px solid #e2e8f0",
+            borderRadius: "5px",
+            padding: "20px",
+            marginBottom: "18px",
+            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.04)",
+          }}
+        >
+          <input
+            type="hidden"
+            name="recipe_cost_sheet_enabled"
+            value={recipeCostSheetEnabled ? "true" : "false"}
+          />
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "16px",
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", maxWidth: "620px" }}>
+              <div
+                style={{
+                  width: "40px",
+                  height: "40px",
+                  borderRadius: "6px",
+                  background: recipeCostSheetEnabled ? "#fffbeb" : "#f1f5f9",
+                  color: recipeCostSheetEnabled ? "#d97706" : "#64748b",
+                  border: recipeCostSheetEnabled ? "1px solid #fde68a" : "1px solid #e2e8f0",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="M3 9h18" />
+                  <path d="M3 15h18" />
+                  <path d="M9 9v12" />
+                </svg>
+              </div>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <h3 style={{ fontSize: "15px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                    Recipe Cost Sheet in Expense Folders
+                  </h3>
+                  <span
+                    style={{
+                      fontSize: "10.5px",
+                      fontWeight: 800,
+                      padding: "2px 8px",
+                      borderRadius: "999px",
+                      background: recipeCostSheetEnabled ? "#fef3c7" : "#f1f5f9",
+                      color: recipeCostSheetEnabled ? "#b45309" : "#64748b",
+                      border: recipeCostSheetEnabled ? "1px solid #fcd34d" : "1px solid #cbd5e1",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.4px",
+                    }}
+                  >
+                    {recipeCostSheetEnabled ? "ON • Active" : "OFF • Hidden"}
+                  </span>
+                </div>
+                <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#64748b", lineHeight: 1.5 }}>
+                  Enable an Excel-style <b>Recipe Cost Calculator Sheet</b> inside every Expense Folder (e.g. Pizza Sauce 2KG, Dough) with Ingredients, Unit, Purchase Qty, Cost, Qty Needed, automatic Calculated Cost &amp; Print Sheet. Keep OFF if this branch only needs simple expense tracking.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setRecipeCostSheetEnabled((prev) => !prev)}
+              role="switch"
+              aria-checked={recipeCostSheetEnabled}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "10px",
+                padding: "8px 14px",
+                borderRadius: "999px",
+                border: recipeCostSheetEnabled ? "1px solid #f59e0b" : "1px solid #cbd5e1",
+                background: recipeCostSheetEnabled ? "#f59e0b" : "#f1f5f9",
+                color: recipeCostSheetEnabled ? "#ffffff" : "#475569",
+                fontSize: "12px",
+                fontWeight: 800,
+                cursor: "pointer",
+                transition: "all 0.2s ease",
+                flexShrink: 0,
+              }}
+            >
+              <span
+                style={{
+                  width: "34px",
+                  height: "18px",
+                  borderRadius: "999px",
+                  background: recipeCostSheetEnabled ? "rgba(255,255,255,0.28)" : "#cbd5e1",
+                  position: "relative",
+                  display: "inline-block",
+                }}
+              >
+                <span
+                  style={{
+                    width: "14px",
+                    height: "14px",
+                    borderRadius: "50%",
+                    background: "#ffffff",
+                    position: "absolute",
+                    top: "2px",
+                    left: recipeCostSheetEnabled ? "18px" : "2px",
+                    transition: "left 0.2s ease",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.2)",
+                  }}
+                />
+              </span>
+              <span>{recipeCostSheetEnabled ? "Recipe Sheet ON" : "Recipe Sheet OFF"}</span>
             </button>
           </div>
         </div>

@@ -140,8 +140,23 @@ export type ExpenseCategory =
 export interface ExpenseFolder {
   id: number | string;
   name: string;
+  batch_yield?: string | null;
   shop_id?: number | null;
   created_at?: string;
+}
+
+export interface ExpenseFolderRecipeItem {
+  id: number | string;
+  shop_id?: number | null;
+  folder_name: string;
+  ingredient_name: string;
+  unit: string;
+  purchase_quantity: number;
+  purchase_cost: number;
+  quantity_needed: number;
+  sort_order?: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface Expense {

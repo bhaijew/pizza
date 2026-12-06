@@ -1245,6 +1245,8 @@ export async function updateSettings(
   const google_review_url = (formData.get("google_review_url") as string)?.trim() || "";
   const hasCostSystemFlag = formData.has("cost_system_enabled");
   const cost_system_enabled = formData.get("cost_system_enabled") === "true";
+  const hasRecipeCostSheetFlag = formData.has("recipe_cost_sheet_enabled");
+  const recipe_cost_sheet_enabled = formData.get("recipe_cost_sheet_enabled") === "true";
 
   let slider_images: any = null;
   const rawSliderImages = formData.get("slider_images") as string;
@@ -1284,7 +1286,7 @@ export async function updateSettings(
   if (activeShop.shopId) {
     // Update branch in public.shops table
     let mergedFeatureFlags: Record<string, any> | undefined = undefined;
-    if (hasCostSystemFlag) {
+    if (hasCostSystemFlag || hasRecipeCostSheetFlag) {
       const { data: existingShopFlags } = await db
         .from("shops")
         .select("feature_flags")
@@ -1296,7 +1298,8 @@ export async function updateSettings(
           : {};
       mergedFeatureFlags = {
         ...prevFlags,
-        cost_system_enabled,
+        ...(hasCostSystemFlag ? { cost_system_enabled } : {}),
+        ...(hasRecipeCostSheetFlag ? { recipe_cost_sheet_enabled } : {}),
       };
     }
 
@@ -1366,7 +1369,7 @@ export async function updateSettings(
   } else {
     // Update master shop settings
     let mergedMasterFlags: Record<string, any> | undefined = undefined;
-    if (hasCostSystemFlag) {
+    if (hasCostSystemFlag || hasRecipeCostSheetFlag) {
       const { data: existingMasterFlags } = await db
         .from("shop_settings")
         .select("feature_flags")
@@ -1378,7 +1381,8 @@ export async function updateSettings(
           : {};
       mergedMasterFlags = {
         ...prevFlags,
-        cost_system_enabled,
+        ...(hasCostSystemFlag ? { cost_system_enabled } : {}),
+        ...(hasRecipeCostSheetFlag ? { recipe_cost_sheet_enabled } : {}),
       };
     }
 
@@ -1441,6 +1445,7 @@ export async function updateSettings(
   dbCache.invalidateTag("settings", "shops");
   revalidatePath("/admin/settings");
   revalidatePath("/admin/products");
+  revalidatePath("/admin/expenses");
   revalidatePath("/admin/closing");
   revalidatePath("/admin/menu-ui");
   revalidatePath("/admin/menu-layout");
@@ -3071,6 +3076,22 @@ export async function deleteExpenseFolder(
   }
   await unlinkQuery;
 
+  // Also clean up recipe cost calculator items attached to this folder
+  try {
+    let delRecipeQuery = db
+      .from("expense_folder_recipe_items")
+      .delete()
+      .ilike("folder_name", trimmed);
+    if (activeShop.shopId) {
+      delRecipeQuery = delRecipeQuery.eq("shop_id", activeShop.shopId);
+    } else {
+      delRecipeQuery = delRecipeQuery.is("shop_id", null);
+    }
+    await delRecipeQuery;
+  } catch {
+    // Ignore if table not present
+  }
+
   // Delete folder record
   let delQuery = db.from("expense_folders").delete().eq("name", trimmed);
   if (activeShop.shopId) {
@@ -3080,6 +3101,248 @@ export async function deleteExpenseFolder(
   }
 
   const { error } = await delQuery;
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/expenses");
+  return { error: null };
+}
+
+export async function fetchExpenseFolderRecipeItems(): Promise<{
+  data: {
+    id: number;
+    shop_id?: number | null;
+    folder_name: string;
+    ingredient_name: string;
+    unit: string;
+    purchase_quantity: number;
+    purchase_cost: number;
+    quantity_needed: number;
+    sort_order?: number;
+    created_at?: string;
+    updated_at?: string;
+  }[];
+  error: string | null;
+}> {
+  await requireAdmin();
+  const db = createAdminClient();
+  const activeShop = await getActiveShopContext();
+
+  if (!isServiceRoleConfigured()) {
+    return { data: [], error: SERVICE_ROLE_ERROR };
+  }
+
+  try {
+    let query = db
+      .from("expense_folder_recipe_items")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("id", { ascending: true });
+
+    if (activeShop.shopId) {
+      query = query.eq("shop_id", activeShop.shopId);
+    } else {
+      query = query.is("shop_id", null);
+    }
+
+    const { data, error } = await query;
+    if (error) return { data: [], error: null };
+    return {
+      data: ((data as any[]) || []).map((row) => ({
+        ...row,
+        purchase_quantity: Number(row.purchase_quantity) || 0,
+        purchase_cost: Number(row.purchase_cost) || 0,
+        quantity_needed: Number(row.quantity_needed) || 0,
+      })),
+      error: null,
+    };
+  } catch {
+    return { data: [], error: null };
+  }
+}
+
+export async function upsertExpenseFolderRecipeItem(input: {
+  id?: number | string | null;
+  folder_name: string;
+  ingredient_name: string;
+  unit: string;
+  purchase_quantity: number;
+  purchase_cost: number;
+  quantity_needed: number;
+  sort_order?: number;
+}): Promise<{
+  error: string | null;
+  item?: {
+    id: number;
+    shop_id?: number | null;
+    folder_name: string;
+    ingredient_name: string;
+    unit: string;
+    purchase_quantity: number;
+    purchase_cost: number;
+    quantity_needed: number;
+    sort_order?: number;
+    created_at?: string;
+    updated_at?: string;
+  };
+}> {
+  await requireAdmin();
+  const db = createAdminClient();
+  const activeShop = await getActiveShopContext();
+
+  if (!isServiceRoleConfigured()) {
+    return { error: SERVICE_ROLE_ERROR };
+  }
+
+  const folder_name = (input.folder_name || "").trim();
+  const ingredient_name = (input.ingredient_name || "").trim();
+  const unit = (input.unit || "GM").trim().toUpperCase() || "GM";
+  const purchase_quantity = Number(input.purchase_quantity);
+  const purchase_cost = Number(input.purchase_cost);
+  const quantity_needed = Number(input.quantity_needed);
+
+  if (!folder_name) return { error: "Folder name is required." };
+  if (!ingredient_name) return { error: "Please enter ingredient name." };
+  if (isNaN(purchase_quantity) || purchase_quantity <= 0) {
+    return { error: "Purchase quantity must be greater than 0." };
+  }
+  if (isNaN(purchase_cost) || purchase_cost < 0) {
+    return { error: "Purchase cost cannot be negative." };
+  }
+  if (isNaN(quantity_needed) || quantity_needed < 0) {
+    return { error: "Quantity needed cannot be negative." };
+  }
+
+  // Ensure folder record exists in expense_folders (ignore duplicate)
+  try {
+    await db
+      .from("expense_folders")
+      .insert({ name: folder_name, shop_id: activeShop.shopId || null });
+  } catch {
+    // Ignore duplicate folder
+  }
+
+  const payload = {
+    folder_name,
+    ingredient_name,
+    unit,
+    purchase_quantity,
+    purchase_cost,
+    quantity_needed,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (input.id !== undefined && input.id !== null && String(input.id).trim() !== "") {
+    let updateQ = db
+      .from("expense_folder_recipe_items")
+      .update(payload)
+      .eq("id", input.id);
+    if (activeShop.shopId) {
+      updateQ = updateQ.eq("shop_id", activeShop.shopId);
+    } else {
+      updateQ = updateQ.is("shop_id", null);
+    }
+    const { data, error } = await updateQ.select().maybeSingle();
+    if (error) return { error: error.message };
+    revalidatePath("/admin/expenses");
+    return {
+      error: null,
+      item: data
+        ? {
+            ...(data as any),
+            purchase_quantity: Number((data as any).purchase_quantity) || 0,
+            purchase_cost: Number((data as any).purchase_cost) || 0,
+            quantity_needed: Number((data as any).quantity_needed) || 0,
+          }
+        : undefined,
+    };
+  }
+
+  const { data, error } = await db
+    .from("expense_folder_recipe_items")
+    .insert({
+      ...payload,
+      shop_id: activeShop.shopId || null,
+      sort_order: Number(input.sort_order) || 0,
+    })
+    .select()
+    .maybeSingle();
+
+  if (error) return { error: error.message };
+  revalidatePath("/admin/expenses");
+  return {
+    error: null,
+    item: data
+      ? {
+          ...(data as any),
+          purchase_quantity: Number((data as any).purchase_quantity) || 0,
+          purchase_cost: Number((data as any).purchase_cost) || 0,
+          quantity_needed: Number((data as any).quantity_needed) || 0,
+        }
+      : undefined,
+  };
+}
+
+export async function deleteExpenseFolderRecipeItem(
+  id: number | string
+): Promise<{ error: string | null }> {
+  await requireAdmin();
+  const db = createAdminClient();
+  const activeShop = await getActiveShopContext();
+
+  if (!isServiceRoleConfigured()) {
+    return { error: SERVICE_ROLE_ERROR };
+  }
+
+  let delQ = db.from("expense_folder_recipe_items").delete().eq("id", id);
+  if (activeShop.shopId) {
+    delQ = delQ.eq("shop_id", activeShop.shopId);
+  } else {
+    delQ = delQ.is("shop_id", null);
+  }
+
+  const { error } = await delQ;
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/expenses");
+  return { error: null };
+}
+
+export async function updateExpenseFolderBatchYield(
+  folderName: string,
+  batchYield: string
+): Promise<{ error: string | null }> {
+  await requireAdmin();
+  const db = createAdminClient();
+  const activeShop = await getActiveShopContext();
+
+  if (!isServiceRoleConfigured()) {
+    return { error: SERVICE_ROLE_ERROR };
+  }
+
+  const trimmed = (folderName || "").trim();
+  if (!trimmed) return { error: "Folder name is required." };
+  const cleanYield = (batchYield || "").trim() || null;
+
+  // Ensure folder exists first
+  try {
+    await db
+      .from("expense_folders")
+      .insert({ name: trimmed, shop_id: activeShop.shopId || null, batch_yield: cleanYield });
+  } catch {
+    // Ignore if already exists
+  }
+
+  let updateQ = db
+    .from("expense_folders")
+    .update({ batch_yield: cleanYield })
+    .ilike("name", trimmed);
+  if (activeShop.shopId) {
+    updateQ = updateQ.eq("shop_id", activeShop.shopId);
+  } else {
+    updateQ = updateQ.is("shop_id", null);
+  }
+
+  const { error } = await updateQ;
   if (error) return { error: error.message };
 
   revalidatePath("/admin/expenses");

@@ -11,13 +11,14 @@
  * - Financial KPIs & Daily Closing Integration
  */
 import { useState, useTransition, useMemo, useEffect } from "react";
-import type { Expense, ExpenseFolder } from "@/types/menu";
+import type { Expense, ExpenseFolder, ExpenseFolderRecipeItem } from "@/types/menu";
 import {
   createExpense,
   deleteExpense,
   createExpenseFolder,
   deleteExpenseFolder,
 } from "@/lib/admin-actions";
+import FolderRecipeCostSheet, { computeIngredientCost } from "@/components/admin/FolderRecipeCostSheet";
 
 /* ─── Crisp Professional Vector Icons (Zero Blurry Emojis) ─── */
 const IconSvg = ({
@@ -137,6 +138,8 @@ const WalletIcon = ({ size = 20, className = "" }: { size?: number; className?: 
 interface ExpenseManagerProps {
   initialExpenses: Expense[];
   initialFolders?: ExpenseFolder[];
+  initialRecipeItems?: ExpenseFolderRecipeItem[];
+  recipeCostSheetEnabled?: boolean;
   currencySymbol?: string;
   shopId?: number | null;
   shopName?: string;
@@ -226,6 +229,8 @@ function getCategoryInfo(categoryKey: string) {
 export default function ExpenseManager({
   initialExpenses,
   initialFolders = [],
+  initialRecipeItems = [],
+  recipeCostSheetEnabled = false,
   currencySymbol = "Rs.",
   shopId,
   shopName,
@@ -234,6 +239,16 @@ export default function ExpenseManager({
   const [savedFolders, setSavedFolders] = useState<string[]>(() =>
     initialFolders.map((f) => f.name.trim()).filter(Boolean)
   );
+  const [folderBatchYields, setFolderBatchYields] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    for (const f of initialFolders) {
+      if (f.name && f.batch_yield) {
+        map[f.name.trim().toLowerCase()] = f.batch_yield.trim();
+      }
+    }
+    return map;
+  });
+  const [recipeItems, setRecipeItems] = useState<ExpenseFolderRecipeItem[]>(initialRecipeItems);
   const [selectedFolder, setSelectedFolder] = useState<string>("__ALL__");
   const [showNewFolderInput, setShowNewFolderInput] = useState(false);
   const [newFolderDraft, setNewFolderDraft] = useState("");
@@ -304,7 +319,7 @@ export default function ExpenseManager({
     new_folder_name: "",
   });
 
-  // Merge explicitly saved folders + any folder_name present on expenses
+  // Merge explicitly saved folders + any folder_name present on expenses or recipe items
   const allFolders = useMemo(() => {
     const map = new Map<string, string>();
     for (const f of savedFolders) {
@@ -317,8 +332,67 @@ export default function ExpenseManager({
         map.set(clean.toLowerCase(), clean);
       }
     }
+    if (recipeCostSheetEnabled) {
+      for (const r of recipeItems) {
+        const clean = (r.folder_name || "").trim();
+        if (clean && !map.has(clean.toLowerCase())) {
+          map.set(clean.toLowerCase(), clean);
+        }
+      }
+    }
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
-  }, [savedFolders, expenses]);
+  }, [savedFolders, expenses, recipeItems, recipeCostSheetEnabled]);
+
+  // Per-folder recipe cost sheet stats
+  const recipeFolderStats = useMemo(() => {
+    const stats = new Map<string, { count: number; totalCost: number }>();
+    if (!recipeCostSheetEnabled) return stats;
+    for (const item of recipeItems) {
+      const key = (item.folder_name || "").trim().toLowerCase();
+      if (!key) continue;
+      const cost = computeIngredientCost(
+        item.purchase_quantity,
+        item.purchase_cost,
+        item.quantity_needed
+      );
+      const prev = stats.get(key) || { count: 0, totalCost: 0 };
+      stats.set(key, { count: prev.count + 1, totalCost: prev.totalCost + cost });
+    }
+    return stats;
+  }, [recipeItems, recipeCostSheetEnabled]);
+
+  const activeFolderRecipeItems = useMemo(() => {
+    if (!recipeCostSheetEnabled || selectedFolder === "__ALL__" || selectedFolder === "__NONE__") {
+      return [];
+    }
+    const target = selectedFolder.toLowerCase();
+    return recipeItems.filter((it) => (it.folder_name || "").trim().toLowerCase() === target);
+  }, [recipeItems, selectedFolder, recipeCostSheetEnabled]);
+
+  const handleLogRecipeTotalAsExpense = (
+    totalCost: number,
+    folderName: string,
+    batchYield: string
+  ) => {
+    setFormError(null);
+    setSaveNotice(null);
+    const label = batchYield
+      ? `${folderName} (${batchYield.toUpperCase()}) — Recipe Batch`
+      : `${folderName} — Recipe Batch`;
+    setFormData({
+      title: label,
+      amount: totalCost.toFixed(2),
+      expense_date: todayStr,
+      notes: "Calculated from Recipe Cost Sheet",
+      folder_name: folderName,
+      creatingNewFolder: false,
+      new_folder_name: "",
+    });
+    setShowAddModal(true);
+    setTimeout(() => {
+      document.getElementById("expense-inline-form")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 60);
+  };
 
   // Per-folder summary stats
   const folderStats = useMemo(() => {
@@ -412,6 +486,9 @@ export default function ExpenseManager({
         alert("Failed to remove folder: " + res.error);
       } else {
         setSavedFolders((prev) => prev.filter((f) => f.toLowerCase() !== folderName.toLowerCase()));
+        setRecipeItems((prev) =>
+          prev.filter((r) => (r.folder_name || "").trim().toLowerCase() !== folderName.toLowerCase())
+        );
         setExpenses((prev) =>
           prev.map((e) =>
             (e.folder_name || "").trim().toLowerCase() === folderName.toLowerCase()
@@ -1563,7 +1640,9 @@ export default function ExpenseManager({
                 Expense Folders
               </h3>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Organize multi-item costs into optional folders (e.g. Pizza Crust, Packaging).
+                {recipeCostSheetEnabled
+                  ? "Click any folder to open its Recipe Cost Calculator Sheet & folder expenses (e.g. Pizza Sauce, Dough)."
+                  : "Organize multi-item costs into optional folders (e.g. Pizza Crust, Packaging)."}
               </p>
             </div>
           </div>
@@ -1696,6 +1775,7 @@ export default function ExpenseManager({
           {/* Custom Folder Cards */}
           {allFolders.map((folder) => {
             const st = folderStats.stats.get(folder.toLowerCase()) || { count: 0, total: 0 };
+            const rSt = recipeFolderStats.get(folder.toLowerCase());
             const isSelected = selectedFolder.toLowerCase() === folder.toLowerCase();
             return (
               <div
@@ -1728,6 +1808,15 @@ export default function ExpenseManager({
                     >
                       {st.count} {st.count === 1 ? "item" : "items"} &bull; {currencySymbol}{st.total.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                     </div>
+                    {recipeCostSheetEnabled && rSt && rSt.count > 0 && (
+                      <div
+                        className={`text-[10px] font-mono font-bold mt-0.5 ${
+                          isSelected ? "text-white/95" : "text-emerald-700"
+                        }`}
+                      >
+                        Recipe: {currencySymbol}{rSt.totalCost.toFixed(2)} ({rSt.count})
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1790,6 +1879,42 @@ export default function ExpenseManager({
           </div>
         )}
       </div>
+
+      {/* ─── RECIPE COST CALCULATOR SHEET (Only shown when enabled in Settings & a folder is selected) ─── */}
+      {recipeCostSheetEnabled &&
+        selectedFolder !== "__ALL__" &&
+        selectedFolder !== "__NONE__" && (
+          <FolderRecipeCostSheet
+            folderName={selectedFolder}
+            initialBatchYield={folderBatchYields[selectedFolder.toLowerCase()] || ""}
+            items={activeFolderRecipeItems}
+            currencySymbol={currencySymbol}
+            shopName={shopName}
+            onItemSaved={(savedItem) => {
+              setRecipeItems((prev) => {
+                const exists = prev.some((it) => String(it.id) === String(savedItem.id));
+                if (exists) {
+                  return prev.map((it) =>
+                    String(it.id) === String(savedItem.id) ? savedItem : it
+                  );
+                }
+                return [...prev, savedItem];
+              });
+            }}
+            onItemDeleted={(deletedId) => {
+              setRecipeItems((prev) =>
+                prev.filter((it) => String(it.id) !== String(deletedId))
+              );
+            }}
+            onBatchYieldSaved={(fName, yieldVal) => {
+              setFolderBatchYields((prev) => ({
+                ...prev,
+                [fName.trim().toLowerCase()]: yieldVal,
+              }));
+            }}
+            onLogTotalAsExpense={handleLogRecipeTotalAsExpense}
+          />
+        )}
 
       {/* Search Bar */}
       <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex items-center justify-between gap-2.5">
