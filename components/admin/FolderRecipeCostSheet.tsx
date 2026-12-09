@@ -379,24 +379,24 @@ export default function FolderRecipeCostSheet({
     setError(null);
 
     const name = newRow.ingredient_name.trim();
-    const pq = parseFloat(newRow.purchase_quantity);
-    const pc = parseFloat(newRow.purchase_cost);
-    const qn = parseFloat(newRow.quantity_needed);
+    const pq = newRow.purchase_quantity.trim() === "" ? 0 : parseFloat(newRow.purchase_quantity);
+    const pc = newRow.purchase_cost.trim() === "" ? 0 : parseFloat(newRow.purchase_cost);
+    const qn = newRow.quantity_needed.trim() === "" ? 0 : parseFloat(newRow.quantity_needed);
 
     if (!name) {
-      setError(`Please enter ${getHeaderLabel("ingredient_name")} (e.g. Sabaz Mirach, Tomato Paste).`);
+      setError(`Please enter ${getHeaderLabel("ingredient_name")} (required).`);
       return;
     }
-    if (isNaN(pq) || pq <= 0) {
-      setError(`${getHeaderLabel("purchase_quantity")} must be greater than 0.`);
+    if (isNaN(pq) || pq < 0) {
+      setError(`${getHeaderLabel("purchase_quantity")} cannot be negative.`);
       return;
     }
     if (isNaN(pc) || pc < 0) {
-      setError(`${getHeaderLabel("purchase_cost")} must be 0 or greater.`);
+      setError(`${getHeaderLabel("purchase_cost")} cannot be negative.`);
       return;
     }
     if (isNaN(qn) || qn < 0) {
-      setError(`${getHeaderLabel("quantity_needed")} must be 0 or greater.`);
+      setError(`${getHeaderLabel("quantity_needed")} cannot be negative.`);
       return;
     }
 
@@ -434,9 +434,9 @@ export default function FolderRecipeCostSheet({
     setEditDraft({
       ingredient_name: item.ingredient_name,
       unit: item.unit || "GM",
-      purchase_quantity: String(item.purchase_quantity),
-      purchase_cost: String(item.purchase_cost),
-      quantity_needed: String(item.quantity_needed),
+      purchase_quantity: item.purchase_quantity ? String(item.purchase_quantity) : "",
+      purchase_cost: item.purchase_cost ? String(item.purchase_cost) : "",
+      quantity_needed: item.quantity_needed ? String(item.quantity_needed) : "",
       custom_fields: { ...(item.custom_fields || {}) },
     });
   };
@@ -444,24 +444,24 @@ export default function FolderRecipeCostSheet({
   const handleSaveEdit = (id: number | string) => {
     setError(null);
     const name = editDraft.ingredient_name.trim();
-    const pq = parseFloat(editDraft.purchase_quantity);
-    const pc = parseFloat(editDraft.purchase_cost);
-    const qn = parseFloat(editDraft.quantity_needed);
+    const pq = editDraft.purchase_quantity.trim() === "" ? 0 : parseFloat(editDraft.purchase_quantity);
+    const pc = editDraft.purchase_cost.trim() === "" ? 0 : parseFloat(editDraft.purchase_cost);
+    const qn = editDraft.quantity_needed.trim() === "" ? 0 : parseFloat(editDraft.quantity_needed);
 
     if (!name) {
       setError(`${getHeaderLabel("ingredient_name")} cannot be empty.`);
       return;
     }
-    if (isNaN(pq) || pq <= 0) {
-      setError(`${getHeaderLabel("purchase_quantity")} must be greater than 0.`);
+    if (isNaN(pq) || pq < 0) {
+      setError(`${getHeaderLabel("purchase_quantity")} cannot be negative.`);
       return;
     }
     if (isNaN(pc) || pc < 0) {
-      setError(`${getHeaderLabel("purchase_cost")} must be 0 or greater.`);
+      setError(`${getHeaderLabel("purchase_cost")} cannot be negative.`);
       return;
     }
     if (isNaN(qn) || qn < 0) {
-      setError(`${getHeaderLabel("quantity_needed")} must be 0 or greater.`);
+      setError(`${getHeaderLabel("quantity_needed")} cannot be negative.`);
       return;
     }
 
@@ -554,9 +554,9 @@ export default function FolderRecipeCostSheet({
             <td style="text-align:center;font-weight:700;">${idx + 1}</td>
             <td style="font-weight:700;text-transform:uppercase;">${escapeHtml(it.ingredient_name)}</td>
             <td style="text-align:center;font-weight:600;">${escapeHtml(it.unit)}</td>
-            <td style="text-align:right;font-family:monospace;">${formatQty(it.purchase_quantity)}</td>
-            <td style="text-align:right;font-family:monospace;">${Number(it.purchase_cost).toFixed(2)}</td>
-            <td style="text-align:right;font-family:monospace;">${formatQty(it.quantity_needed)}</td>
+            <td style="text-align:right;font-family:monospace;">${it.purchase_quantity ? formatQty(it.purchase_quantity) : "—"}</td>
+            <td style="text-align:right;font-family:monospace;">${it.purchase_cost ? Number(it.purchase_cost).toFixed(2) : "—"}</td>
+            <td style="text-align:right;font-family:monospace;">${it.quantity_needed ? formatQty(it.quantity_needed) : "—"}</td>
             <td style="text-align:right;font-family:monospace;font-weight:800;color:#0f172a;">${currencySymbol} ${calc.toFixed(2)}</td>
             ${customCells}
           </tr>
@@ -1098,7 +1098,9 @@ export default function FolderRecipeCostSheet({
                         className="w-full px-2 py-1 rounded-md border border-amber-400 bg-white text-xs font-mono font-bold text-right text-slate-900 focus:outline-none"
                       />
                     ) : (
-                      <span className="font-semibold text-slate-800">{formatQty(item.purchase_quantity)}</span>
+                      <span className="font-semibold text-slate-800">
+                        {item.purchase_quantity ? formatQty(item.purchase_quantity) : "—"}
+                      </span>
                     )}
                   </td>
 
@@ -1114,7 +1116,7 @@ export default function FolderRecipeCostSheet({
                       />
                     ) : (
                       <span className="font-semibold text-slate-800">
-                        {Number(item.purchase_cost).toFixed(2)}
+                        {item.purchase_cost ? Number(item.purchase_cost).toFixed(2) : "—"}
                       </span>
                     )}
                   </td>
@@ -1130,7 +1132,9 @@ export default function FolderRecipeCostSheet({
                         className="w-full px-2 py-1 rounded-md border border-amber-400 bg-white text-xs font-mono font-bold text-right text-slate-900 focus:outline-none"
                       />
                     ) : (
-                      <span className="font-semibold text-slate-800">{formatQty(item.quantity_needed)}</span>
+                      <span className="font-semibold text-slate-800">
+                        {item.quantity_needed ? formatQty(item.quantity_needed) : "—"}
+                      </span>
                     )}
                   </td>
 
@@ -1518,7 +1522,7 @@ export default function FolderRecipeCostSheet({
                       {getHeaderLabel("purchase_quantity")}
                     </div>
                     <div className="font-mono text-xs font-bold text-slate-800">
-                      {formatQty(item.purchase_quantity)} {item.unit}
+                      {item.purchase_quantity ? `${formatQty(item.purchase_quantity)} ${item.unit}` : "—"}
                     </div>
                   </div>
                   <div>
@@ -1526,7 +1530,7 @@ export default function FolderRecipeCostSheet({
                       {getHeaderLabel("purchase_cost")}
                     </div>
                     <div className="font-mono text-xs font-bold text-slate-800">
-                      {currencySymbol} {Number(item.purchase_cost).toFixed(2)}
+                      {item.purchase_cost ? `${currencySymbol} ${Number(item.purchase_cost).toFixed(2)}` : "—"}
                     </div>
                   </div>
                   <div>
@@ -1534,7 +1538,7 @@ export default function FolderRecipeCostSheet({
                       {getHeaderLabel("quantity_needed")}
                     </div>
                     <div className="font-mono text-xs font-bold text-amber-800">
-                      {formatQty(item.quantity_needed)} {item.unit}
+                      {item.quantity_needed ? `${formatQty(item.quantity_needed)} ${item.unit}` : "—"}
                     </div>
                   </div>
                 </div>

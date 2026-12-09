@@ -3213,9 +3213,12 @@ export async function upsertExpenseFolderRecipeItem(input: {
   const folder_name = (input.folder_name || "").trim();
   const ingredient_name = (input.ingredient_name || "").trim();
   const unit = (input.unit || "GM").trim().toUpperCase() || "GM";
-  const purchase_quantity = Number(input.purchase_quantity);
-  const purchase_cost = Number(input.purchase_cost);
-  const quantity_needed = Number(input.quantity_needed);
+  const rawPq = Number(input.purchase_quantity);
+  const rawPc = Number(input.purchase_cost);
+  const rawQn = Number(input.quantity_needed);
+  const purchase_quantity = isNaN(rawPq) ? 0 : rawPq;
+  const purchase_cost = isNaN(rawPc) ? 0 : rawPc;
+  const quantity_needed = isNaN(rawQn) ? 0 : rawQn;
 
   const sanitizedCustomFields: Record<string, string> = {};
   if (input.custom_fields && typeof input.custom_fields === "object") {
@@ -3228,13 +3231,13 @@ export async function upsertExpenseFolderRecipeItem(input: {
 
   if (!folder_name) return { error: "Folder name is required." };
   if (!ingredient_name) return { error: "Please enter ingredient name." };
-  if (isNaN(purchase_quantity) || purchase_quantity <= 0) {
-    return { error: "Purchase quantity must be greater than 0." };
+  if (purchase_quantity < 0) {
+    return { error: "Purchase quantity cannot be negative." };
   }
-  if (isNaN(purchase_cost) || purchase_cost < 0) {
+  if (purchase_cost < 0) {
     return { error: "Purchase cost cannot be negative." };
   }
-  if (isNaN(quantity_needed) || quantity_needed < 0) {
+  if (quantity_needed < 0) {
     return { error: "Quantity needed cannot be negative." };
   }
 
