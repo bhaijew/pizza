@@ -49,6 +49,42 @@ async function requireAdmin() {
   if (!token || !(await verifySessionToken(token))) {
     redirect("/admin/login");
   }
+
+  // Enforce per-shop live session revocation & suspension on every server action
+  const claims = await verifyAdminSession(token);
+  if (claims && !claims.isMaster && claims.shopId && isServiceRoleConfigured()) {
+    try {
+      const shopAuth = await dbCache.wrap(
+        `shop:auth:${claims.shopId}`,
+        async () => {
+          const db = createAdminClient();
+          const { data } = await db
+            .from("shops")
+            .select("status, session_revoked_at")
+            .eq("id", claims.shopId!)
+            .maybeSingle();
+          return data;
+        },
+        { ttlSeconds: 10, tags: ["shops"] }
+      );
+
+      if (shopAuth) {
+        if (shopAuth.status === "suspended") {
+          redirect("/api/admin/session-check?redirect=/admin/login");
+        }
+        const revokedAt = (shopAuth as any).session_revoked_at;
+        if (revokedAt) {
+          const revokedMs = new Date(revokedAt).getTime();
+          if (!isNaN(revokedMs) && claims.issuedAt < revokedMs) {
+            redirect("/api/admin/session-check?redirect=/admin/login");
+          }
+        }
+      }
+    } catch (e: any) {
+      // Allow Next.js redirect error to propagate!
+      if (e?.digest?.startsWith?.("NEXT_REDIRECT")) throw e;
+    }
+  }
 }
 
 export async function getActiveShopContext(): Promise<{

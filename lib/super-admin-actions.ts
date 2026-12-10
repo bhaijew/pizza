@@ -225,6 +225,18 @@ export async function updateShop(
     return { error: "Shop Name and Owner Name are required.", success: false };
   }
 
+  // Check previous credentials/status so changing password, PIN, or suspending auto-revokes all live sessions
+  const { data: prevShop } = await db
+    .from("shops")
+    .select("password, pos_pin, status")
+    .eq("id", id)
+    .maybeSingle();
+
+  const shouldRevokeSessions =
+    (Boolean(password) && prevShop && password !== prevShop.password) ||
+    (prevShop && pos_pin !== (prevShop as any).pos_pin) ||
+    (status === "suspended" && prevShop?.status !== "suspended");
+
   const updatePayload: Record<string, unknown> = {
     name,
     owner_name,
@@ -244,6 +256,9 @@ export async function updateShop(
 
   if (password) {
     updatePayload.password = password;
+  }
+  if (shouldRevokeSessions) {
+    updatePayload.session_revoked_at = new Date().toISOString();
   }
 
   let { error } = await db.from("shops").update(updatePayload).eq("id", id);
@@ -296,7 +311,9 @@ export async function updateShop(
     console.warn("[SuperAdmin] Sync pos_staff pin note:", e);
   }
 
+  dbCache.invalidateTag("shops", "settings");
   revalidatePath("/super-admin");
+  revalidatePath("/admin");
   return { error: null, success: true };
 }
 
@@ -312,18 +329,71 @@ export async function toggleShopStatus(
   }
 
   const newStatus: "active" | "suspended" = currentStatus === "active" ? "suspended" : "active";
+  const nowIso = new Date().toISOString();
+
+  const updateData: Record<string, unknown> = {
+    status: newStatus,
+    updated_at: nowIso,
+  };
+  if (newStatus === "suspended") {
+    updateData.session_revoked_at = nowIso;
+  }
 
   const { error } = await db
     .from("shops")
-    .update({ status: newStatus, updated_at: new Date().toISOString() })
+    .update(updateData)
     .eq("id", id);
 
   if (error) {
     return { error: error.message, newStatus: currentStatus as "active" | "suspended" };
   }
 
+  // Keep owner POS staff row synced with branch active/suspended status
+  try {
+    await db
+      .from("pos_staff")
+      .update({ is_active: newStatus === "active", updated_at: nowIso })
+      .eq("shop_id", id)
+      .eq("role", "owner");
+  } catch {
+    // Ignore if pos_staff table missing
+  }
+
+  dbCache.invalidateTag("shops", "settings");
   revalidatePath("/super-admin");
+  revalidatePath("/admin");
   return { error: null, newStatus };
+}
+
+/**
+ * Force Logout All Devices for a specific branch:
+ * Immediately invalidates all active Admin & Web POS sessions for this shop
+ * without suspending the shop or affecting any other branch.
+ */
+export async function forceLogoutShop(
+  id: number | string
+): Promise<{ error: string | null; revokedAt?: string }> {
+  await requireSuperAdmin();
+  const db = createAdminClient();
+
+  if (!isServiceRoleConfigured()) {
+    return { error: SERVICE_ROLE_ERROR };
+  }
+
+  const nowIso = new Date().toISOString();
+  const { error } = await db
+    .from("shops")
+    .update({ session_revoked_at: nowIso, updated_at: nowIso })
+    .eq("id", id);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  dbCache.invalidateTag("shops");
+  revalidatePath("/super-admin");
+  revalidatePath("/admin");
+  return { error: null, revokedAt: nowIso };
 }
 
 export async function deleteShop(id: number | string): Promise<{ error: string | null }> {

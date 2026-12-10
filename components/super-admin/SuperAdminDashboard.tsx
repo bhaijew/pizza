@@ -7,6 +7,7 @@ import {
   createShop,
   updateShop,
   toggleShopStatus,
+  forceLogoutShop,
   deleteShop,
   impersonateShop,
   superAdminLogout,
@@ -345,6 +346,27 @@ export default function SuperAdminDashboard({
       }
       return { error: res.error };
     }
+  };
+
+  const [forceLogoutToast, setForceLogoutToast] = useState<string | null>(null);
+
+  const handleForceLogoutShop = (shop: Shop) => {
+    if (
+      !confirm(
+        `Force Logout all active Admin & POS sessions for "${shop.name}"?\n\nThey will be sent straight to the login screen immediately (other shops are unaffected).`
+      )
+    ) {
+      return;
+    }
+    startTransition(async () => {
+      const res = await forceLogoutShop(shop.id);
+      if (res.error) {
+        alert(`Failed to force logout: ${res.error}`);
+      } else {
+        setForceLogoutToast(`All sessions for "${shop.name}" have been revoked. They must log in again.`);
+        setTimeout(() => setForceLogoutToast(null), 4500);
+      }
+    });
   };
 
   const handleToggleShopStatus = (id: number | string, currentStatus: "active" | "suspended" | "pending") => {
@@ -2723,6 +2745,24 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                             <button
                               type="button"
+                              onClick={() => handleForceLogoutShop(shop)}
+                              title={`Force logout all devices for ${shop.name}`}
+                              style={{
+                                padding: "6px 9px",
+                                borderRadius: "6px",
+                                background: "#fef3c7",
+                                color: "#b45309",
+                                border: "none",
+                                fontSize: "11px",
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                            >
+                              Force Logout
+                            </button>
+
+                            <button
+                              type="button"
                               onClick={() => handleToggleShopStatus(shop.id, shop.status)}
                               style={{
                                 padding: "6px 10px",
@@ -2849,6 +2889,14 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                                 style={{ padding: "5px 10px", borderRadius: "5px", background: "#ea580c", color: "#ffffff", border: "none", fontSize: "11px", fontWeight: 800, cursor: "pointer" }}
                               >
                                 Launch
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleForceLogoutShop(shop)}
+                                title={`Force logout all devices for ${shop.name}`}
+                                style={{ padding: "5px 10px", borderRadius: "5px", background: "#fef3c7", color: "#b45309", border: "none", fontSize: "11px", fontWeight: 700, cursor: "pointer" }}
+                              >
+                                Force Logout
                               </button>
                               <button
                                 type="button"
@@ -3566,6 +3614,29 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
           editingStaff={editingStaff}
           shops={shops}
         />
+      )}
+
+      {/* Force Logout Confirmation Toast */}
+      {forceLogoutToast && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "24px",
+            right: "24px",
+            zIndex: 9999,
+            background: "#0f172a",
+            color: "#ffffff",
+            border: "1px solid #f59e0b",
+            borderRadius: "10px",
+            padding: "12px 18px",
+            fontSize: "12.5px",
+            fontWeight: 700,
+            boxShadow: "0 10px 30px rgba(0, 0, 0, 0.35)",
+            maxWidth: "380px",
+          }}
+        >
+          {forceLogoutToast}
+        </div>
       )}
     </div>
   );

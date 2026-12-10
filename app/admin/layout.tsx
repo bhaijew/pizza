@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import AdminShell from "@/components/admin/AdminShell";
 import { createAdminClient, isServiceRoleConfigured } from "@/utils/supabase/admin";
 import { ADMIN_COOKIE, ADMIN_SHOP_COOKIE, verifyAdminSession } from "@/lib/admin-auth";
@@ -61,20 +62,20 @@ export default async function AdminLayout({
   let ownerName = "";
   let shopSlug: string | undefined = verifiedSession.shopSlug || undefined;
 
-  if (shopIdStr && isServiceRoleConfigured()) {
+  if (shopIdNum && isServiceRoleConfigured()) {
     try {
       const shop = await dbCache.wrap(
-        `shop:layout:${shopIdStr}`,
+        `shop:layout:${shopIdNum}`,
         async () => {
           const db = createAdminClient();
           const { data } = await db
             .from("shops")
-            .select("id, name, slug, status, owner_name, currency_symbol")
-            .eq("id", parseInt(shopIdStr, 10))
+            .select("id, name, slug, status, owner_name, currency_symbol, session_revoked_at")
+            .eq("id", shopIdNum)
             .maybeSingle();
           return data;
         },
-        { ttlSeconds: 120, tags: ["shops"] }
+        { ttlSeconds: 15, tags: ["shops"] }
       );
 
       if (shop) {
@@ -82,6 +83,17 @@ export default async function AdminLayout({
         shopSlug = shop.slug;
         shopStatus = shop.status as "active" | "suspended";
         ownerName = shop.owner_name;
+
+        // ─── LIVE SESSION REVOCATION ENFORCEMENT ──────────────────
+        // If Super Admin force-logged-out this shop or changed its password/PIN,
+        // immediately clear cookies via /api/admin/session-check and open login form!
+        const revokedAt = (shop as any).session_revoked_at;
+        if (!verifiedSession.isMaster && revokedAt) {
+          const revokedAtMs = new Date(revokedAt).getTime();
+          if (!isNaN(revokedAtMs) && verifiedSession.issuedAt < revokedAtMs) {
+            redirect("/api/admin/session-check?redirect=/admin/login");
+          }
+        }
 
         // ─── LIVE SUSPENSION ENFORCEMENT ──────────────────────────
         // If the Super Admin suspends this shop, immediately lock the screen!
@@ -181,7 +193,8 @@ export default async function AdminLayout({
           );
         }
       }
-    } catch {
+    } catch (e: any) {
+      if (e?.digest?.startsWith?.("NEXT_REDIRECT")) throw e;
       // Fallback
     }
   }
@@ -218,6 +231,8 @@ export default async function AdminLayout({
       ownerName={ownerName}
       shopSlug={shopSlug}
       shopId={shopIdNum}
+      sessionIssuedAt={verifiedSession.issuedAt}
+      isMasterAdmin={verifiedSession.isMaster}
       availableShops={availableShops}
       userRole={activeContext.role}
       staffName={activeContext.staffName}

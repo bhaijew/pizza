@@ -39,9 +39,19 @@ export default function AdminLoginClient({
   const [showPassword, setShowPassword] = useState(false);
   const [capsLockActive, setCapsLockActive] = useState(false);
   const [currentDateStr, setCurrentDateStr] = useState("");
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const reason = params.get("reason");
+      if (reason === "session_expired") {
+        setSessionNotice("Your session expired because your password/PIN was updated or reset by the administrator. Please sign in again.");
+      } else if (reason === "suspended") {
+        setSessionNotice("This branch account has been temporarily paused by the administrator. Please contact support.");
+      }
+    } catch {}
     // Prefetch admin routes while user is on login screen for instant navigation
     router.prefetch("/admin");
     router.prefetch("/admin/orders");
@@ -352,6 +362,17 @@ export default function AdminLoginClient({
                     : "Enter your admin password or staff access key to sign in"}
                 </p>
               </div>
+
+              {/* Session Expired / Revoked Notice */}
+              {sessionNotice && !state.error && (
+                <div
+                  role="status"
+                  className="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm flex items-start gap-2.5"
+                >
+                  <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <span className="leading-snug font-medium">{sessionNotice}</span>
+                </div>
+              )}
 
               {/* Error Alert Component */}
               {state.error && (

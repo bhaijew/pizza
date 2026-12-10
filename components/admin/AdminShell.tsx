@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
 import { adminLogout, switchAdminStaffRole } from "@/lib/admin-actions";
 import LiveOrderNotifier from "@/components/admin/LiveOrderNotifier";
+import AdminSessionGuard from "@/components/admin/AdminSessionGuard";
 import BrandLogo from "@/components/BrandLogo";
 import {
   LayoutDashboard,
@@ -87,6 +88,8 @@ interface AdminShellProps {
   ownerName?: string;
   shopSlug?: string;
   shopId?: number | null;
+  sessionIssuedAt?: number;
+  isMasterAdmin?: boolean;
   availableShops?: { id: number; name: string; slug: string }[];
   userRole?: "admin" | "sub_admin" | "staff";
   staffName?: string;
@@ -245,6 +248,8 @@ export default function AdminShell({
   ownerName,
   shopSlug,
   shopId,
+  sessionIssuedAt,
+  isMasterAdmin = false,
   availableShops = [],
   userRole = "admin",
   staffName = "Shop Admin",
@@ -1584,8 +1589,13 @@ export default function AdminShell({
           </div>
         </div>
 
-        {/* Realtime Live Order Notifications */}
+        {/* Realtime Live Order Notifications & Instant Force-Logout Session Guard */}
         <LiveOrderNotifier shopId={shopId} />
+        <AdminSessionGuard
+          shopId={shopId}
+          sessionIssuedAt={sessionIssuedAt}
+          isMasterAdmin={isMasterAdmin}
+        />
 
 
 
