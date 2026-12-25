@@ -606,9 +606,9 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
 
   return (
     <div
-      className="super-admin-root min-h-screen w-full flex flex-col md:flex-row"
+      className="super-admin-root min-h-screen w-full flex flex-col md:flex-row overflow-x-hidden"
       style={{
-        minHeight: "125vh",
+        minHeight: "100dvh",
         background: isLight ? "#f8fafc" : "#090d16",
         color: isLight ? "#0f172a" : "#f8fafc",
         fontFamily: "var(--font-sans, system-ui, -apple-system, sans-serif)",
@@ -616,13 +616,39 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
       }}
     >
       <style>{`
+        /* ── Sharp 5px Architectural UI System across Super Admin ── */
+        .super-admin-root,
+        .super-admin-root * {
+          box-sizing: border-box;
+        }
+        .super-admin-root button,
+        .super-admin-root a,
+        .super-admin-root input,
+        .super-admin-root select,
+        .super-admin-root textarea,
+        .super-admin-root pre,
+        .super-admin-root table,
+        .super-admin-root .admin-card-hover,
+        .super-admin-root .sa-card {
+          border-radius: 5px !important;
+        }
+        .super-admin-root [style*="border-radius: 8px"],
+        .super-admin-root [style*="border-radius: 10px"],
+        .super-admin-root [style*="border-radius: 12px"],
+        .super-admin-root [style*="border-radius: 14px"],
+        .super-admin-root [style*="border-radius: 16px"],
+        .super-admin-root [style*="border-radius: 20px"] {
+          border-radius: 5px !important;
+        }
+
         .super-nav-btn {
           width: 100%;
+          position: relative;
           display: flex;
           align-items: center;
           justify-content: space-between;
           padding: 10px 14px;
-          border-radius: 8px;
+          border-radius: 5px !important;
           font-size: 13px;
           font-weight: 600;
           border: none;
@@ -653,10 +679,10 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
           content: "";
           position: absolute;
           left: 0;
-          top: 8px;
-          bottom: 8px;
+          top: 6px;
+          bottom: 6px;
           width: 3px;
-          border-radius: 4px;
+          border-radius: 5px;
           background: #ef4444;
           box-shadow: 0 0 10px #ef4444;
         }
@@ -683,10 +709,10 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
           content: "";
           position: absolute;
           left: 0;
-          top: 8px;
-          bottom: 8px;
+          top: 6px;
+          bottom: 6px;
           width: 3px;
-          border-radius: 4px;
+          border-radius: 5px;
           background: #dc2626;
         }
 
@@ -695,7 +721,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
         }
         .admin-card-hover:hover {
           transform: translateY(-2px);
-          box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.08);
+          box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.12);
         }
         .pulse-emerald {
           animation: pulseGlow 2s infinite;
@@ -705,7 +731,22 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
           50% { opacity: 0.6; transform: scale(1.2); }
         }
 
+        .sa-mobile-tabs {
+          display: none;
+        }
+
+        /* ── Full Mobile Responsive Rules (< 768px) ── */
         @media (max-width: 767px) {
+          .super-admin-root {
+            min-height: 100dvh !important;
+            overflow-x: hidden !important;
+          }
+          .super-admin-main {
+            min-height: 100dvh !important;
+            width: 100% !important;
+            max-width: 100vw !important;
+            overflow-x: hidden !important;
+          }
           .super-admin-sidebar:not(.is-mobile-open) {
             display: none !important;
           }
@@ -715,22 +756,84 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
             top: 0 !important;
             left: 0 !important;
             bottom: 0 !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            width: min(84vw, 290px) !important;
             z-index: 50 !important;
           }
+          .sa-topbar {
+            height: auto !important;
+            min-height: 56px !important;
+            padding: 8px 12px !important;
+            gap: 8px !important;
+            flex-wrap: wrap !important;
+          }
+          .sa-mobile-tabs {
+            display: flex !important;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            padding: 8px 12px;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+          }
+          .sa-mobile-tabs::-webkit-scrollbar {
+            display: none;
+          }
+          .super-admin-main main {
+            padding: 12px !important;
+            padding-bottom: 28px !important;
+          }
+          /* Force wide inline multi-column grids to fit mobile cleanly */
+          .super-admin-main [style*="grid-template-columns: repeat(auto-fill, minmax(340px"],
+          .super-admin-main [style*="grid-template-columns: repeat(auto-fill, minmax(360px"],
+          .super-admin-main [style*="grid-template-columns: repeat(auto-fill, minmax(380px"],
+          .super-admin-main [style*="grid-template-columns: repeat(auto-fit, minmax(280px"],
+          .super-admin-main [style*="grid-template-columns: repeat(auto-fit, minmax(300px"],
+          .super-admin-main [style*="grid-template-columns: repeat(auto-fit, minmax(320px"] {
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 12px !important;
+          }
+          .super-admin-main [style*="grid-template-columns: repeat(auto-fit, minmax(200px"],
+          .super-admin-main [style*="grid-template-columns: repeat(auto-fit, minmax(220px"],
+          .super-admin-main [style*="grid-template-columns: repeat(auto-fit, minmax(240px"] {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+          }
+          .super-admin-main [style*="min-width: 260px"],
+          .super-admin-main [style*="min-width: 280px"] {
+            min-width: 0 !important;
+            width: 100% !important;
+          }
+          .super-admin-main table {
+            display: block !important;
+            overflow-x: auto !important;
+            white-space: nowrap !important;
+            max-width: 100% !important;
+          }
+          .super-admin-main pre {
+            font-size: 11px !important;
+            padding: 12px !important;
+          }
+          .super-admin-root [style*="grid-template-columns: 1fr 1fr"],
+          .super-admin-root [style*="grid-template-columns: repeat(2, 1fr)"] {
+            grid-template-columns: minmax(0, 1fr) !important;
+          }
         }
+
         @media (min-width: 768px) {
           .super-admin-sidebar {
             display: flex !important;
             position: sticky !important;
             top: 0 !important;
-            height: 125vh !important;
-            max-height: 125vh !important;
+            height: 100vh !important;
+            max-height: 100vh !important;
           }
           .super-admin-root {
-            min-height: 125vh !important;
+            min-height: 100vh !important;
           }
           .super-admin-main {
-            min-height: 125vh !important;
+            min-height: 100vh !important;
           }
         }
       `}</style>
@@ -790,7 +893,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
               style={{
                 width: "42px",
                 height: "42px",
-                borderRadius: "12px",
+                borderRadius: "5px",
                 background: "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)",
                 display: "flex",
                 alignItems: "center",
@@ -956,7 +1059,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     fontSize: "10px",
                     fontWeight: 800,
                     padding: "2px 7px",
-                    borderRadius: "10px",
+                    borderRadius: "5px",
                     background: isLight ? "#e2e8f0" : "rgba(255, 255, 255, 0.1)",
                     color: isLight ? "#0f172a" : "#ffffff",
                   }}
@@ -993,7 +1096,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     fontSize: "10px",
                     fontWeight: 800,
                     padding: "2px 7px",
-                    borderRadius: "10px",
+                    borderRadius: "5px",
                     background: isLight ? "#dcfce7" : "rgba(16, 185, 129, 0.2)",
                     color: "#16a34a",
                   }}
@@ -1079,7 +1182,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
               alignItems: "center",
               justifyContent: "space-between",
               padding: "6px 10px",
-              borderRadius: "8px",
+              borderRadius: "5px",
               background: isLight ? "#ffffff" : "rgba(255, 255, 255, 0.05)",
               border: isLight ? "1px solid #cbd5e1" : "1px solid rgba(255, 255, 255, 0.08)",
             }}
@@ -1130,7 +1233,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
               justifyContent: "center",
               gap: "7px",
               padding: "9px 12px",
-              borderRadius: "8px",
+              borderRadius: "5px",
               background: isLight ? "#ffffff" : "rgba(255, 255, 255, 0.06)",
               color: isLight ? "#0f172a" : "#ffffff",
               fontSize: "12px",
@@ -1155,7 +1258,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
               justifyContent: "center",
               gap: "7px",
               padding: "8px 12px",
-              borderRadius: "8px",
+              borderRadius: "5px",
               background: isLight ? "#fef2f2" : "rgba(239, 68, 68, 0.12)",
               color: "#dc2626",
               fontSize: "12px",
@@ -1171,19 +1274,20 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
       </aside>
 
       {/* ─── MAIN CONTENT AREA ─────────────────────────────────────────────────── */}
-      <div className="super-admin-main" style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, minHeight: "125vh" }}>
+      <div className="super-admin-main" style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, minHeight: "100dvh" }}>
         {/* Top Header Bar */}
         <header
+          className="sa-topbar"
           style={{
             height: "64px",
-            background: isLight ? "rgba(255, 255, 255, 0.92)" : "rgba(14, 21, 38, 0.88)",
+            background: isLight ? "rgba(255, 255, 255, 0.94)" : "rgba(14, 21, 38, 0.92)",
             backdropFilter: "blur(12px)",
             WebkitBackdropFilter: "blur(12px)",
             borderBottom: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            padding: "0 24px",
+            padding: "0 20px",
             position: "sticky",
             top: 0,
             zIndex: 30,
@@ -1232,7 +1336,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 alignItems: "center",
                 gap: "7px",
                 padding: "5px 12px",
-                borderRadius: "20px",
+                borderRadius: "5px",
                 background: isLight ? "#f1f5f9" : "rgba(255, 255, 255, 0.06)",
                 border: isLight ? "1px solid #cbd5e1" : "1px solid rgba(255, 255, 255, 0.12)",
                 color: isLight ? "#0f172a" : "#ffffff",
@@ -1257,7 +1361,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 alignItems: "center",
                 gap: "6px",
                 padding: "8px 14px",
-                borderRadius: "8px",
+                borderRadius: "5px",
                 background: "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)",
                 border: "none",
                 color: "#ffffff",
@@ -1281,7 +1385,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 alignItems: "center",
                 gap: "6px",
                 padding: "8px 14px",
-                borderRadius: "8px",
+                borderRadius: "5px",
                 background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
                 border: "none",
                 color: "#ffffff",
@@ -1307,7 +1411,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 alignItems: "center",
                 gap: "6px",
                 padding: "8px 14px",
-                borderRadius: "8px",
+                borderRadius: "5px",
                 background: "linear-gradient(135deg, #059669 0%, #10b981 100%)",
                 border: "none",
                 color: "#ffffff",
@@ -1326,6 +1430,55 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
             </a>
           </div>
         </header>
+
+        {/* Mobile Quick 1-Tap Tab Bar (5px Sharp UI) */}
+        <div
+          className="sa-mobile-tabs"
+          style={{
+            background: isLight ? "#ffffff" : "#0c1322",
+            borderBottom: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
+          }}
+        >
+          {(
+            [
+              { id: "overview", label: "Overview" },
+              { id: "branches", label: `Branches (${shops.length})` },
+              { id: "staff", label: `Staff (${staffList.length})` },
+              { id: "flodesktop", label: "POS Hub" },
+              { id: "schema", label: "SQL" },
+            ] as const
+          ).map((t) => {
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id)}
+                style={{
+                  flexShrink: 0,
+                  padding: "7px 12px",
+                  borderRadius: "5px",
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  border: active
+                    ? "1px solid #ef4444"
+                    : isLight
+                    ? "1px solid #e2e8f0"
+                    : "1px solid rgba(255, 255, 255, 0.1)",
+                  background: active
+                    ? "#ef4444"
+                    : isLight
+                    ? "#f8fafc"
+                    : "rgba(255, 255, 255, 0.04)",
+                  color: active ? "#ffffff" : isLight ? "#334155" : "#cbd5e1",
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
 
         {/* Sync notification toast */}
         {syncFeedback && (
@@ -1374,7 +1527,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                   ? "linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)"
                   : "linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(217, 119, 6, 0.1) 100%)",
                 border: "2px solid #f59e0b",
-                borderRadius: "14px",
+                borderRadius: "5px",
                 padding: "18px 22px",
                 marginBottom: "22px",
                 boxShadow: "0 4px 20px rgba(245, 158, 11, 0.15)",
@@ -1395,7 +1548,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     style={{
                       width: 38,
                       height: 38,
-                      borderRadius: 10,
+                      borderRadius: 5,
                       background: "#d97706",
                       color: "#ffffff",
                       display: "flex",
@@ -1440,7 +1593,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       style={{
                         background: isLight ? "#ffffff" : "#0e1526",
                         border: isLight ? "1px solid #fde68a" : "1px solid rgba(251, 191, 36, 0.3)",
-                        borderRadius: "10px",
+                        borderRadius: "5px",
                         padding: "12px 16px",
                         display: "flex",
                         alignItems: "center",
@@ -1489,7 +1642,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                           onClick={() => handleManageMenu2(reqShop, "approve", chosenTheme.id)}
                           style={{
                             padding: "8px 16px",
-                            borderRadius: "8px",
+                            borderRadius: "5px",
                             background: "linear-gradient(135deg, #16a34a 0%, #059669 100%)",
                             color: "#ffffff",
                             border: "none",
@@ -1510,7 +1663,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                           onClick={() => handleManageMenu2(reqShop, "reject")}
                           style={{
                             padding: "8px 12px",
-                            borderRadius: "8px",
+                            borderRadius: "5px",
                             background: "#fee2e2",
                             color: "#dc2626",
                             border: "1px solid #fecaca",
@@ -1539,7 +1692,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 style={{
                   background: isLight ? "#ffffff" : "#0e1526",
                   border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "14px",
+                  borderRadius: "5px",
                   padding: "24px 28px",
                   marginBottom: "24px",
                   display: "flex",
@@ -1558,7 +1711,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     <span
                       style={{
                         padding: "3px 10px",
-                        borderRadius: "20px",
+                        borderRadius: "5px",
                         background: "#f0fdf4",
                         border: "1px solid #bbf7d0",
                         color: "#16a34a",
@@ -1584,7 +1737,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       alignItems: "center",
                       gap: "7px",
                       padding: "9px 16px",
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       background: "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)",
                       border: "none",
                       color: "#ffffff",
@@ -1606,7 +1759,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       alignItems: "center",
                       gap: "7px",
                       padding: "9px 16px",
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       background: isLight ? "#ffffff" : "rgba(255, 255, 255, 0.08)",
                       border: isLight ? "1px solid #cbd5e1" : "1px solid rgba(255, 255, 255, 0.15)",
                       color: isLight ? "#0f172a" : "#ffffff",
@@ -1638,7 +1791,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     borderLeft: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
                     borderRight: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
                     borderBottom: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                    borderRadius: "12px",
+                    borderRadius: "5px",
                     padding: "18px 20px",
                   }}
                   className="admin-card-hover"
@@ -1647,7 +1800,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     <span style={{ fontSize: "11px", fontWeight: 800, color: isLight ? "#64748b" : "#94a3b8", textTransform: "uppercase" }}>
                       Registered Branches
                     </span>
-                    <div style={{ width: 34, height: 34, borderRadius: 8, background: "#e0e7ff", color: "#4f46e5", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <div style={{ width: 34, height: 34, borderRadius: 5, background: "#e0e7ff", color: "#4f46e5", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <Building2 size={17} />
                     </div>
                   </div>
@@ -1667,7 +1820,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     borderLeft: isLight ? "1px solid #bbf7d0" : "1px solid rgba(16, 185, 129, 0.2)",
                     borderRight: isLight ? "1px solid #bbf7d0" : "1px solid rgba(16, 185, 129, 0.2)",
                     borderBottom: isLight ? "1px solid #bbf7d0" : "1px solid rgba(16, 185, 129, 0.2)",
-                    borderRadius: "12px",
+                    borderRadius: "5px",
                     padding: "18px 20px",
                   }}
                   className="admin-card-hover"
@@ -1676,7 +1829,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     <span style={{ fontSize: "11px", fontWeight: 800, color: "#16a34a", textTransform: "uppercase" }}>
                       Active / Online
                     </span>
-                    <div style={{ width: 34, height: 34, borderRadius: 8, background: "#dcfce7", color: "#16a34a", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <div style={{ width: 34, height: 34, borderRadius: 5, background: "#dcfce7", color: "#16a34a", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <CheckCircle2 size={17} />
                     </div>
                   </div>
@@ -1696,7 +1849,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     borderLeft: isLight ? "1px solid #cbd5e1" : "1px solid rgba(255, 255, 255, 0.08)",
                     borderRight: isLight ? "1px solid #cbd5e1" : "1px solid rgba(255, 255, 255, 0.08)",
                     borderBottom: isLight ? "1px solid #cbd5e1" : "1px solid rgba(255, 255, 255, 0.08)",
-                    borderRadius: "12px",
+                    borderRadius: "5px",
                     padding: "18px 20px",
                   }}
                   className="admin-card-hover"
@@ -1705,7 +1858,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     <span style={{ fontSize: "11px", fontWeight: 800, color: "#0d9488", textTransform: "uppercase" }}>
                       Authorized POS Staff
                     </span>
-                    <div style={{ width: 34, height: 34, borderRadius: 8, background: "#ccfbf1", color: "#0d9488", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <div style={{ width: 34, height: 34, borderRadius: 5, background: "#ccfbf1", color: "#0d9488", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <Users size={17} />
                     </div>
                   </div>
@@ -1725,7 +1878,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     borderLeft: isLight ? "1px solid #fed7aa" : "1px solid rgba(249, 115, 22, 0.2)",
                     borderRight: isLight ? "1px solid #fed7aa" : "1px solid rgba(249, 115, 22, 0.2)",
                     borderBottom: isLight ? "1px solid #fed7aa" : "1px solid rgba(249, 115, 22, 0.2)",
-                    borderRadius: "12px",
+                    borderRadius: "5px",
                     padding: "18px 20px",
                   }}
                   className="admin-card-hover"
@@ -1734,7 +1887,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     <span style={{ fontSize: "11px", fontWeight: 800, color: "#ea580c", textTransform: "uppercase" }}>
                       Network Orders
                     </span>
-                    <div style={{ width: 34, height: 34, borderRadius: 8, background: "#ffedd5", color: "#ea580c", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <div style={{ width: 34, height: 34, borderRadius: 5, background: "#ffedd5", color: "#ea580c", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <ShoppingBag size={17} />
                     </div>
                   </div>
@@ -1754,7 +1907,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     borderLeft: isLight ? "1px solid #bae6fd" : "1px solid rgba(2, 132, 199, 0.2)",
                     borderRight: isLight ? "1px solid #bae6fd" : "1px solid rgba(2, 132, 199, 0.2)",
                     borderBottom: isLight ? "1px solid #bae6fd" : "1px solid rgba(2, 132, 199, 0.2)",
-                    borderRadius: "12px",
+                    borderRadius: "5px",
                     padding: "18px 20px",
                   }}
                   className="admin-card-hover"
@@ -1763,7 +1916,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     <span style={{ fontSize: "11px", fontWeight: 800, color: "#0284c7", textTransform: "uppercase" }}>
                       Network Revenue
                     </span>
-                    <div style={{ width: 34, height: 34, borderRadius: 8, background: "#e0f2fe", color: "#0284c7", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <div style={{ width: 34, height: 34, borderRadius: 5, background: "#e0f2fe", color: "#0284c7", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <Coins size={17} />
                     </div>
                   </div>
@@ -1781,7 +1934,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 style={{
                   background: isLight ? "#ffffff" : "#0e1526",
                   border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "14px",
+                  borderRadius: "5px",
                   padding: "20px 24px",
                   marginBottom: "28px",
                   boxShadow: isLight ? "0 4px 18px rgba(0, 0, 0, 0.02)" : "0 8px 24px rgba(0, 0, 0, 0.25)",
@@ -1789,7 +1942,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <div style={{ width: 36, height: 36, borderRadius: "8px", background: "#f0fdf4", color: "#16a34a", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <div style={{ width: 36, height: 36, borderRadius: "5px", background: "#f0fdf4", color: "#16a34a", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <Activity size={18} />
                     </div>
                     <div>
@@ -1803,7 +1956,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                   </div>
 
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "4px 10px", borderRadius: "20px", background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#16a34a", fontSize: "11px", fontWeight: 700 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "4px 10px", borderRadius: "5px", background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#16a34a", fontSize: "11px", fontWeight: 700 }}>
                       <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#16a34a", display: "inline-block" }}></span>
                       All Systems Operational
                     </span>
@@ -1811,25 +1964,25 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 </div>
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px" }}>
-                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "12px 16px", borderRadius: "8px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
+                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "12px 16px", borderRadius: "5px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
                     <div style={{ fontSize: "11px", fontWeight: 700, color: "#6366f1", textTransform: "uppercase" }}>Terminal Collision Guard</div>
                     <div style={{ fontSize: "13px", fontWeight: 800, marginTop: "2px", color: isLight ? "#0f172a" : "#ffffff" }}>T1, T2 Prefix Active</div>
                     <div style={{ fontSize: "11px", color: isLight ? "#64748b" : "#94a3b8" }}>Prevents multi-counter order number overwrite</div>
                   </div>
 
-                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "12px 16px", borderRadius: "8px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
+                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "12px 16px", borderRadius: "5px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
                     <div style={{ fontSize: "11px", fontWeight: 700, color: "#10b981", textTransform: "uppercase" }}>Supabase Quota Shield</div>
                     <div style={{ fontSize: "13px", fontWeight: 800, marginTop: "2px", color: isLight ? "#0f172a" : "#ffffff" }}>5-Min Memory Cache</div>
                     <div style={{ fontSize: "11px", color: isLight ? "#64748b" : "#94a3b8" }}>Zero table-polling loops, WebSocket-driven</div>
                   </div>
 
-                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "12px 16px", borderRadius: "8px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
+                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "12px 16px", borderRadius: "5px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
                     <div style={{ fontSize: "11px", fontWeight: 700, color: "#ea580c", textTransform: "uppercase" }}>Inventory Concurrency</div>
                     <div style={{ fontSize: "13px", fontWeight: 800, marginTop: "2px", color: isLight ? "#0f172a" : "#ffffff" }}>Atomic DB Decrement</div>
                     <div style={{ fontSize: "11px", color: isLight ? "#64748b" : "#94a3b8" }}>Prevents overselling during rush hours</div>
                   </div>
 
-                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "12px 16px", borderRadius: "8px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
+                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "12px 16px", borderRadius: "5px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
                     <div style={{ fontSize: "11px", fontWeight: 700, color: "#0284c7", textTransform: "uppercase" }}>Midnight Shift Window</div>
                     <div style={{ fontSize: "13px", fontWeight: 800, marginTop: "2px", color: isLight ? "#0f172a" : "#ffffff" }}>05:00 AM Daily Cutoff</div>
                     <div style={{ fontSize: "11px", color: isLight ? "#64748b" : "#94a3b8" }}>Preserves night-shift register reconciliation</div>
@@ -1850,7 +2003,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     style={{
                       background: isLight ? "#ffffff" : "#0e1526",
                       border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                      borderRadius: "12px",
+                      borderRadius: "5px",
                       padding: "18px",
                       display: "flex",
                       alignItems: "center",
@@ -1859,7 +2012,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     }}
                     className="admin-card-hover"
                   >
-                    <div style={{ width: 44, height: 44, borderRadius: 10, background: "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <div style={{ width: 44, height: 44, borderRadius: 5, background: "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                       <Building2 size={22} />
                     </div>
                     <div>
@@ -1878,7 +2031,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     style={{
                       background: isLight ? "#ffffff" : "#0e1526",
                       border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                      borderRadius: "12px",
+                      borderRadius: "5px",
                       padding: "18px",
                       display: "flex",
                       alignItems: "center",
@@ -1887,7 +2040,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     }}
                     className="admin-card-hover"
                   >
-                    <div style={{ width: 44, height: 44, borderRadius: 10, background: "linear-gradient(135deg, #10b981 0%, #059669 100%)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <div style={{ width: 44, height: 44, borderRadius: 5, background: "linear-gradient(135deg, #10b981 0%, #059669 100%)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                       <KeyRound size={22} />
                     </div>
                     <div>
@@ -1906,7 +2059,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     style={{
                       background: isLight ? "#ffffff" : "#0e1526",
                       border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                      borderRadius: "12px",
+                      borderRadius: "5px",
                       padding: "18px",
                       display: "flex",
                       alignItems: "center",
@@ -1915,7 +2068,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     }}
                     className="admin-card-hover"
                   >
-                    <div style={{ width: 44, height: 44, borderRadius: 10, background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <div style={{ width: 44, height: 44, borderRadius: 5, background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                       <RefreshCw size={22} className={isSyncingFloDesktop ? "animate-spin" : ""} />
                     </div>
                     <div>
@@ -1937,7 +2090,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                   style={{
                     background: isLight ? "#ffffff" : "#0e1526",
                     border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                    borderRadius: "14px",
+                    borderRadius: "5px",
                     padding: "20px",
                   }}
                 >
@@ -1958,12 +2111,12 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                   </div>
 
                   {shops.length === 0 ? (
-                    <div style={{ padding: "28px", textAlign: "center", border: "1px dashed #cbd5e1", borderRadius: "10px" }}>
+                    <div style={{ padding: "28px", textAlign: "center", border: "1px dashed #cbd5e1", borderRadius: "5px" }}>
                       <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 12px" }}>No branches registered yet.</p>
                       <button
                         type="button"
                         onClick={handleSeedMasterBranch}
-                        style={{ padding: "7px 14px", borderRadius: "6px", background: "#ea580c", color: "#ffffff", border: "none", fontWeight: 700, fontSize: "12px", cursor: "pointer" }}
+                        style={{ padding: "7px 14px", borderRadius: "5px", background: "#ea580c", color: "#ffffff", border: "none", fontWeight: 700, fontSize: "12px", cursor: "pointer" }}
                       >
                         ⚡ Seed Master Branch
                       </button>
@@ -1975,7 +2128,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                           key={shop.id}
                           style={{
                             padding: "10px 14px",
-                            borderRadius: "8px",
+                            borderRadius: "5px",
                             background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.04)",
                             border: isLight ? "1px solid #f1f5f9" : "1px solid rgba(255, 255, 255, 0.06)",
                             display: "flex",
@@ -1998,7 +2151,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               fontSize: "10px",
                               fontWeight: 800,
                               padding: "2px 8px",
-                              borderRadius: "12px",
+                              borderRadius: "5px",
                               background: shop.status === "active" ? "#dcfce7" : "#fee2e2",
                               color: shop.status === "active" ? "#16a34a" : "#dc2626",
                             }}
@@ -2016,7 +2169,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                   style={{
                     background: isLight ? "#ffffff" : "#0e1526",
                     border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                    borderRadius: "14px",
+                    borderRadius: "5px",
                     padding: "20px",
                   }}
                 >
@@ -2037,12 +2190,12 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                   </div>
 
                   {staffList.length === 0 ? (
-                    <div style={{ padding: "28px", textAlign: "center", border: "1px dashed #cbd5e1", borderRadius: "10px" }}>
+                    <div style={{ padding: "28px", textAlign: "center", border: "1px dashed #cbd5e1", borderRadius: "5px" }}>
                       <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 12px" }}>No staff members created yet.</p>
                       <button
                         type="button"
                         onClick={handleOpenAddStaff}
-                        style={{ padding: "7px 14px", borderRadius: "6px", background: "#10b981", color: "#ffffff", border: "none", fontWeight: 700, fontSize: "12px", cursor: "pointer" }}
+                        style={{ padding: "7px 14px", borderRadius: "5px", background: "#10b981", color: "#ffffff", border: "none", fontWeight: 700, fontSize: "12px", cursor: "pointer" }}
                       >
                         + Add First Staff Member
                       </button>
@@ -2054,7 +2207,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                           key={st.id}
                           style={{
                             padding: "10px 14px",
-                            borderRadius: "8px",
+                            borderRadius: "5px",
                             background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.04)",
                             border: isLight ? "1px solid #f1f5f9" : "1px solid rgba(255, 255, 255, 0.06)",
                             display: "flex",
@@ -2067,7 +2220,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               style={{
                                 width: 32,
                                 height: 32,
-                                borderRadius: 8,
+                                borderRadius: 5,
                                 background: st.role === "manager" ? "#ede9fe" : st.role === "cashier" ? "#dcfce7" : "#e0e7ff",
                                 color: st.role === "manager" ? "#7c3aed" : st.role === "cashier" ? "#16a34a" : "#4f46e5",
                                 display: "flex",
@@ -2093,7 +2246,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               fontSize: "10px",
                               fontWeight: 800,
                               padding: "2px 8px",
-                              borderRadius: "12px",
+                              borderRadius: "5px",
                               background: st.has_pos_access ? "#dcfce7" : "#fee2e2",
                               color: st.has_pos_access ? "#16a34a" : "#dc2626",
                             }}
@@ -2119,7 +2272,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 style={{
                   background: isLight ? "#ffffff" : "#0e1526",
                   border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "12px",
+                  borderRadius: "5px",
                   padding: "14px 18px",
                   marginBottom: "20px",
                   display: "flex",
@@ -2159,13 +2312,13 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
 
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
                   {/* Status filter tabs */}
-                  <div style={{ display: "flex", background: isLight ? "#f1f5f9" : "rgba(255, 255, 255, 0.06)", padding: "3px", borderRadius: "8px" }}>
+                  <div style={{ display: "flex", background: isLight ? "#f1f5f9" : "rgba(255, 255, 255, 0.06)", padding: "3px", borderRadius: "5px" }}>
                     <button
                       type="button"
                       onClick={() => setStatusFilter("all")}
                       style={{
                         padding: "6px 12px",
-                        borderRadius: "6px",
+                        borderRadius: "5px",
                         border: "none",
                         background: statusFilter === "all" ? (isLight ? "#ffffff" : "rgba(255, 255, 255, 0.15)") : "transparent",
                         color: statusFilter === "all" ? (isLight ? "#0f172a" : "#ffffff") : "#64748b",
@@ -2181,7 +2334,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       onClick={() => setStatusFilter("active")}
                       style={{
                         padding: "6px 12px",
-                        borderRadius: "6px",
+                        borderRadius: "5px",
                         border: "none",
                         background: statusFilter === "active" ? (isLight ? "#ffffff" : "rgba(255, 255, 255, 0.15)") : "transparent",
                         color: statusFilter === "active" ? "#16a34a" : "#64748b",
@@ -2197,7 +2350,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       onClick={() => setStatusFilter("suspended")}
                       style={{
                         padding: "6px 12px",
-                        borderRadius: "6px",
+                        borderRadius: "5px",
                         border: "none",
                         background: statusFilter === "suspended" ? (isLight ? "#ffffff" : "rgba(255, 255, 255, 0.15)") : "transparent",
                         color: statusFilter === "suspended" ? "#dc2626" : "#64748b",
@@ -2211,13 +2364,13 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                   </div>
 
                   {/* View Mode Toggle */}
-                  <div style={{ display: "flex", background: isLight ? "#f1f5f9" : "rgba(255, 255, 255, 0.06)", padding: "3px", borderRadius: "8px" }}>
+                  <div style={{ display: "flex", background: isLight ? "#f1f5f9" : "rgba(255, 255, 255, 0.06)", padding: "3px", borderRadius: "5px" }}>
                     <button
                       type="button"
                       onClick={() => setViewMode("cards")}
                       style={{
                         padding: "6px 10px",
-                        borderRadius: "6px",
+                        borderRadius: "5px",
                         border: "none",
                         background: viewMode === "cards" ? (isLight ? "#ffffff" : "rgba(255, 255, 255, 0.15)") : "transparent",
                         color: viewMode === "cards" ? (isLight ? "#0f172a" : "#ffffff") : "#64748b",
@@ -2237,7 +2390,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       onClick={() => setViewMode("table")}
                       style={{
                         padding: "6px 10px",
-                        borderRadius: "6px",
+                        borderRadius: "5px",
                         border: "none",
                         background: viewMode === "table" ? (isLight ? "#ffffff" : "rgba(255, 255, 255, 0.15)") : "transparent",
                         color: viewMode === "table" ? (isLight ? "#0f172a" : "#ffffff") : "#64748b",
@@ -2262,7 +2415,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       alignItems: "center",
                       gap: "6px",
                       padding: "8px 14px",
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       background: "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)",
                       border: "none",
                       color: "#ffffff",
@@ -2284,7 +2437,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     padding: "64px 20px",
                     textAlign: "center",
                     background: isLight ? "#ffffff" : "#0e1526",
-                    borderRadius: "14px",
+                    borderRadius: "5px",
                     border: isLight ? "1px dashed #cbd5e1" : "1px dashed rgba(255, 255, 255, 0.15)",
                   }}
                 >
@@ -2318,7 +2471,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       onClick={handleSeedMasterBranch}
                       style={{
                         padding: "9px 18px",
-                        borderRadius: "8px",
+                        borderRadius: "5px",
                         background: "#ea580c",
                         border: "none",
                         color: "#ffffff",
@@ -2334,7 +2487,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       onClick={handleOpenAddBranch}
                       style={{
                         padding: "9px 18px",
-                        borderRadius: "8px",
+                        borderRadius: "5px",
                         background: "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)",
                         border: "none",
                         color: "#ffffff",
@@ -2364,7 +2517,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                             : isLight
                             ? "1px solid #e2e8f0"
                             : "1px solid rgba(255, 255, 255, 0.08)",
-                          borderRadius: "14px",
+                          borderRadius: "5px",
                           overflow: "hidden",
                           display: "flex",
                           flexDirection: "column",
@@ -2388,7 +2541,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               style={{
                                 width: 38,
                                 height: 38,
-                                borderRadius: 10,
+                                borderRadius: 5,
                                 background: isSuspended ? "#fee2e2" : "#ffedd5",
                                 color: isSuspended ? "#dc2626" : "#ea580c",
                                 display: "flex",
@@ -2424,7 +2577,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               fontSize: "10px",
                               fontWeight: 800,
                               padding: "3px 9px",
-                              borderRadius: "12px",
+                              borderRadius: "5px",
                               background: isSuspended ? "#fee2e2" : "#dcfce7",
                               color: isSuspended ? "#b91c1c" : "#15803d",
                               border: isSuspended ? "1px solid #fecaca" : "1px solid #bbf7d0",
@@ -2438,11 +2591,11 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                         <div style={{ padding: "16px 18px", flex: 1, display: "flex", flexDirection: "column", gap: "12px" }}>
                           {/* Owner & Phone */}
                           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", fontSize: "12px" }}>
-                            <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "7px 10px", borderRadius: "6px" }}>
+                            <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "7px 10px", borderRadius: "5px" }}>
                               <span style={{ fontSize: "10px", color: isLight ? "#64748b" : "#94a3b8", display: "block", textTransform: "uppercase", fontWeight: 800 }}>Owner</span>
                               <span style={{ fontWeight: 800, color: isLight ? "#0f172a" : "#ffffff" }}>{shop.owner_name}</span>
                             </div>
-                            <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "7px 10px", borderRadius: "6px" }}>
+                            <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "7px 10px", borderRadius: "5px" }}>
                               <span style={{ fontSize: "10px", color: isLight ? "#64748b" : "#94a3b8", display: "block", textTransform: "uppercase", fontWeight: 800 }}>Contact</span>
                               <span style={{ fontWeight: 700, color: isLight ? "#0f172a" : "#ffffff" }}>{shop.owner_phone || "—"}</span>
                             </div>
@@ -2460,7 +2613,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                           <div
                             style={{
                               background: isLight ? "#f0fdf4" : "rgba(16, 185, 129, 0.08)",
-                              borderRadius: "8px",
+                              borderRadius: "5px",
                               padding: "8px 12px",
                               border: isLight ? "1px solid #bbf7d0" : "1px solid rgba(16, 185, 129, 0.2)",
                               display: "flex",
@@ -2511,7 +2664,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                             <div
                               style={{
                                 background: isLight ? "#fff7ed" : "rgba(249, 115, 22, 0.08)",
-                                borderRadius: "8px",
+                                borderRadius: "5px",
                                 padding: "7px 10px",
                                 border: isLight ? "1px solid #fed7aa" : "1px solid rgba(249, 115, 22, 0.2)",
                                 display: "flex",
@@ -2555,7 +2708,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                                 <div
                                   style={{
                                     background: isLight ? "#f0fdf4" : "rgba(34, 197, 94, 0.08)",
-                                    borderRadius: "8px",
+                                    borderRadius: "5px",
                                     padding: "7px 10px",
                                     border: isLight ? "1px solid #bbf7d0" : "1px solid rgba(34, 197, 94, 0.2)",
                                     display: "flex",
@@ -2616,7 +2769,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                                           : isLight
                                             ? "#f8fafc"
                                             : "rgba(255, 255, 255, 0.03)",
-                                    borderRadius: "8px",
+                                    borderRadius: "5px",
                                     padding: "7px 10px",
                                     border:
                                       m2Status === "approved"
@@ -2726,7 +2879,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                             onClick={() => startTransition(() => impersonateShop(shop.id, shop.name))}
                             style={{
                               padding: "6px 12px",
-                              borderRadius: "6px",
+                              borderRadius: "5px",
                               background: "#ea580c",
                               border: "none",
                               color: "#ffffff",
@@ -2749,7 +2902,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               title={`Force logout all devices for ${shop.name}`}
                               style={{
                                 padding: "6px 9px",
-                                borderRadius: "6px",
+                                borderRadius: "5px",
                                 background: "#fef3c7",
                                 color: "#b45309",
                                 border: "none",
@@ -2766,7 +2919,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               onClick={() => handleToggleShopStatus(shop.id, shop.status)}
                               style={{
                                 padding: "6px 10px",
-                                borderRadius: "6px",
+                                borderRadius: "5px",
                                 background: isSuspended ? "#dcfce7" : "#fee2e2",
                                 color: isSuspended ? "#16a34a" : "#dc2626",
                                 border: "none",
@@ -2783,7 +2936,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               onClick={() => handleOpenEditBranch(shop)}
                               style={{
                                 padding: "6px 10px",
-                                borderRadius: "6px",
+                                borderRadius: "5px",
                                 background: isLight ? "#f1f5f9" : "rgba(255, 255, 255, 0.08)",
                                 color: isLight ? "#0f172a" : "#ffffff",
                                 border: isLight ? "1px solid #cbd5e1" : "1px solid rgba(255, 255, 255, 0.12)",
@@ -2800,7 +2953,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               onClick={() => handleDeleteShop(shop.id, shop.name)}
                               style={{
                                 padding: "6px 8px",
-                                borderRadius: "6px",
+                                borderRadius: "5px",
                                 background: "transparent",
                                 color: "#dc2626",
                                 border: "none",
@@ -2822,7 +2975,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                   style={{
                     background: isLight ? "#ffffff" : "#0e1526",
                     border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                    borderRadius: "12px",
+                    borderRadius: "5px",
                     overflowX: "auto",
                   }}
                 >
@@ -2873,7 +3026,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                                 fontSize: "10px",
                                 fontWeight: 800,
                                 padding: "2px 8px",
-                                borderRadius: "10px",
+                                borderRadius: "5px",
                                 background: shop.status === "active" ? "#dcfce7" : "#fee2e2",
                                 color: shop.status === "active" ? "#16a34a" : "#dc2626",
                               }}
@@ -2925,7 +3078,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
               <div
                 style={{
                   padding: "16px 20px",
-                  borderRadius: "12px",
+                  borderRadius: "5px",
                   background: isLight ? "#f0fdf4" : "rgba(16, 185, 129, 0.1)",
                   border: isLight ? "1px solid #bbf7d0" : "1px solid rgba(16, 185, 129, 0.25)",
                   marginBottom: "20px",
@@ -2937,7 +3090,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 10, background: "#10b981", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 5, background: "#10b981", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                     <ShieldCheck size={22} />
                   </div>
                   <div>
@@ -2960,7 +3113,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       alignItems: "center",
                       gap: "6px",
                       padding: "8px 14px",
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       background: isLight ? "#ffffff" : "rgba(255, 255, 255, 0.1)",
                       border: isLight ? "1px solid #bbf7d0" : "1px solid rgba(255, 255, 255, 0.15)",
                       color: isLight ? "#166534" : "#ffffff",
@@ -2981,7 +3134,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       alignItems: "center",
                       gap: "6px",
                       padding: "8px 16px",
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
                       border: "none",
                       color: "#ffffff",
@@ -3002,7 +3155,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 style={{
                   background: isLight ? "#ffffff" : "#0e1526",
                   border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "12px",
+                  borderRadius: "5px",
                   padding: "14px 18px",
                   marginBottom: "20px",
                   display: "flex",
@@ -3041,7 +3194,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 </div>
 
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                  <div style={{ display: "flex", background: isLight ? "#f1f5f9" : "rgba(255, 255, 255, 0.06)", padding: "3px", borderRadius: "8px" }}>
+                  <div style={{ display: "flex", background: isLight ? "#f1f5f9" : "rgba(255, 255, 255, 0.06)", padding: "3px", borderRadius: "5px" }}>
                     {["all", "cashier", "manager", "waiter", "chef"].map((r) => (
                       <button
                         key={r}
@@ -3049,7 +3202,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                         onClick={() => setStaffRoleFilter(r)}
                         style={{
                           padding: "6px 12px",
-                          borderRadius: "6px",
+                          borderRadius: "5px",
                           border: "none",
                           background: staffRoleFilter === r ? (isLight ? "#ffffff" : "rgba(255, 255, 255, 0.15)") : "transparent",
                           color: staffRoleFilter === r ? (isLight ? "#0f172a" : "#ffffff") : "#64748b",
@@ -3073,7 +3226,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     padding: "64px 20px",
                     textAlign: "center",
                     background: isLight ? "#ffffff" : "#0e1526",
-                    borderRadius: "14px",
+                    borderRadius: "5px",
                     border: isLight ? "1px dashed #cbd5e1" : "1px dashed rgba(255, 255, 255, 0.15)",
                   }}
                 >
@@ -3091,7 +3244,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     onClick={handleOpenAddStaff}
                     style={{
                       padding: "9px 20px",
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
                       border: "none",
                       color: "#ffffff",
@@ -3121,7 +3274,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                         style={{
                           background: isLight ? "#ffffff" : "#0e1526",
                           border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                          borderRadius: "14px",
+                          borderRadius: "5px",
                           overflow: "hidden",
                           display: "flex",
                           flexDirection: "column",
@@ -3145,7 +3298,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               style={{
                                 width: 40,
                                 height: 40,
-                                borderRadius: 10,
+                                borderRadius: 5,
                                 background: roleColor.bg,
                                 color: roleColor.text,
                                 display: "flex",
@@ -3179,7 +3332,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               fontSize: "10px",
                               fontWeight: 800,
                               padding: "3px 9px",
-                              borderRadius: "12px",
+                              borderRadius: "5px",
                               background: staff.is_active ? "#dcfce7" : "#fee2e2",
                               color: staff.is_active ? "#16a34a" : "#dc2626",
                             }}
@@ -3211,7 +3364,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                           <div
                             style={{
                               background: isLight ? "#f0fdf4" : "rgba(16, 185, 129, 0.08)",
-                              borderRadius: "8px",
+                              borderRadius: "5px",
                               padding: "10px 14px",
                               border: isLight ? "1px solid #bbf7d0" : "1px solid rgba(16, 185, 129, 0.2)",
                               display: "flex",
@@ -3259,7 +3412,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               justifyContent: "space-between",
                               fontSize: "12px",
                               padding: "8px 10px",
-                              borderRadius: "6px",
+                              borderRadius: "5px",
                               background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)",
                             }}
                           >
@@ -3272,7 +3425,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                                 background: staff.has_pos_access ? "#dcfce7" : "#fee2e2",
                                 color: staff.has_pos_access ? "#16a34a" : "#dc2626",
                                 padding: "3px 10px",
-                                borderRadius: "10px",
+                                borderRadius: "5px",
                                 fontSize: "11px",
                                 fontWeight: 800,
                                 cursor: "pointer",
@@ -3299,7 +3452,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                             onClick={() => handleToggleStaffActive(staff.id, staff.is_active)}
                             style={{
                               padding: "6px 12px",
-                              borderRadius: "6px",
+                              borderRadius: "5px",
                               background: staff.is_active ? "#fee2e2" : "#dcfce7",
                               color: staff.is_active ? "#dc2626" : "#16a34a",
                               border: "none",
@@ -3317,7 +3470,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                               onClick={() => handleOpenEditStaff(staff)}
                               style={{
                                 padding: "6px 12px",
-                                borderRadius: "6px",
+                                borderRadius: "5px",
                                 background: isLight ? "#f1f5f9" : "rgba(255, 255, 255, 0.08)",
                                 color: isLight ? "#0f172a" : "#ffffff",
                                 border: isLight ? "1px solid #cbd5e1" : "1px solid rgba(255, 255, 255, 0.12)",
@@ -3356,13 +3509,13 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 style={{
                   background: isLight ? "#ffffff" : "#0e1526",
                   border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "14px",
+                  borderRadius: "5px",
                   padding: "24px 28px",
                   marginBottom: "24px",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "16px" }}>
-                  <div style={{ width: 44, height: 44, borderRadius: 10, background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 5, background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <Laptop size={24} />
                   </div>
                   <div>
@@ -3376,7 +3529,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 </div>
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", marginBottom: "24px" }}>
-                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "16px", borderRadius: "10px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
+                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "16px", borderRadius: "5px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
                     <span style={{ fontSize: "11px", fontWeight: 800, color: "#6366f1", textTransform: "uppercase" }}>Current Operating Mode</span>
                     <div style={{ fontSize: "16px", fontWeight: 800, marginTop: "4px", color: isLight ? "#0f172a" : "#ffffff" }}>
                       Integrated Mode (Cloud Master)
@@ -3386,7 +3539,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     </p>
                   </div>
 
-                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "16px", borderRadius: "10px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
+                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "16px", borderRadius: "5px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
                     <span style={{ fontSize: "11px", fontWeight: 800, color: "#10b981", textTransform: "uppercase" }}>Cloud Database Endpoint</span>
                     <div style={{ fontSize: "13px", fontFamily: "monospace", fontWeight: 700, marginTop: "4px", color: isLight ? "#0f172a" : "#ffffff", overflow: "hidden", textOverflow: "ellipsis" }}>
                       uadrrjrlhfttithjmdye.supabase.co
@@ -3396,7 +3549,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     </p>
                   </div>
 
-                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "16px", borderRadius: "10px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
+                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "16px", borderRadius: "5px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
                     <span style={{ fontSize: "11px", fontWeight: 800, color: "#ea580c", textTransform: "uppercase" }}>Terminal Port Requirement</span>
                     <div style={{ fontSize: "14px", fontWeight: 800, marginTop: "4px", color: isLight ? "#0f172a" : "#ffffff" }}>
                        Zero Port Config (Client WebSocket)
@@ -3406,7 +3559,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     </p>
                   </div>
 
-                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "16px", borderRadius: "10px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
+                  <div style={{ background: isLight ? "#f8fafc" : "rgba(255, 255, 255, 0.03)", padding: "16px", borderRadius: "5px", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.06)" }}>
                     <span style={{ fontSize: "11px", fontWeight: 800, color: "#10b981", textTransform: "uppercase" }}>Multi-Counter Isolation</span>
                     <div style={{ fontSize: "14px", fontWeight: 800, marginTop: "4px", color: isLight ? "#0f172a" : "#ffffff" }}>
                       Active Prefix (T1, T2, T3...)
@@ -3428,7 +3581,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       alignItems: "center",
                       gap: "7px",
                       padding: "10px 18px",
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)",
                       border: "none",
                       color: "#ffffff",
@@ -3452,7 +3605,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       alignItems: "center",
                       gap: "7px",
                       padding: "10px 18px",
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
                       border: "none",
                       color: "#ffffff",
@@ -3476,7 +3629,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       alignItems: "center",
                       gap: "7px",
                       padding: "10px 18px",
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       background: isLight ? "#ffffff" : "rgba(255, 255, 255, 0.08)",
                       border: isLight ? "1px solid #cbd5e1" : "1px solid rgba(255, 255, 255, 0.15)",
                       color: isLight ? "#0f172a" : "#ffffff",
@@ -3502,7 +3655,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 style={{
                   background: isLight ? "#ffffff" : "#0e1526",
                   border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "14px",
+                  borderRadius: "5px",
                   padding: "24px 28px",
                   marginBottom: "20px",
                 }}
@@ -3525,7 +3678,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       alignItems: "center",
                       gap: "6px",
                       padding: "8px 16px",
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       background: "#ea580c",
                       border: "none",
                       color: "#ffffff",
@@ -3544,7 +3697,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                     background: isLight ? "#0f172a" : "#050811",
                     color: "#38bdf8",
                     padding: "18px",
-                    borderRadius: "10px",
+                    borderRadius: "5px",
                     fontSize: "12px",
                     lineHeight: 1.6,
                     overflowX: "auto",
@@ -3627,7 +3780,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
             background: "#0f172a",
             color: "#ffffff",
             border: "1px solid #f59e0b",
-            borderRadius: "10px",
+            borderRadius: "5px",
             padding: "12px 18px",
             fontSize: "12.5px",
             fontWeight: 700,

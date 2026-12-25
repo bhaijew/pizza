@@ -138,7 +138,7 @@ export default function StaffModal({
           overflowY: "auto",
           background: "#ffffff",
           border: "1px solid #e2e8f0",
-          borderRadius: "14px",
+          borderRadius: "5px",
           padding: "26px 24px",
           boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
           color: "#0f172a",
@@ -160,7 +160,7 @@ export default function StaffModal({
               style={{
                 width: "42px",
                 height: "42px",
-                borderRadius: "10px",
+                borderRadius: "5px",
                 background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
                 color: "#ffffff",
                 display: "flex",
@@ -187,7 +187,7 @@ export default function StaffModal({
             style={{
               background: "#f1f5f9",
               border: "1px solid #cbd5e1",
-              borderRadius: "8px",
+              borderRadius: "5px",
               color: "#64748b",
               width: "32px",
               height: "32px",
@@ -206,7 +206,7 @@ export default function StaffModal({
           <div
             style={{
               padding: "10px 14px",
-              borderRadius: "8px",
+              borderRadius: "5px",
               background: "#fef2f2",
               border: "1px solid #fecaca",
               color: "#b91c1c",
@@ -229,7 +229,7 @@ export default function StaffModal({
             style={{
               background: "#f8fafc",
               border: "1px solid #e2e8f0",
-              borderRadius: "10px",
+              borderRadius: "5px",
               padding: "16px",
               marginBottom: "16px",
             }}
@@ -247,7 +247,7 @@ export default function StaffModal({
                 style={{
                   width: "100%",
                   padding: "9px 12px",
-                  borderRadius: "6px",
+                  borderRadius: "5px",
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   color: "#0f172a",
@@ -269,7 +269,7 @@ export default function StaffModal({
                   style={{
                     width: "100%",
                     padding: "9px 10px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#0f172a",
@@ -298,7 +298,7 @@ export default function StaffModal({
                   style={{
                     width: "100%",
                     padding: "9px 12px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#0f172a",
@@ -324,7 +324,7 @@ export default function StaffModal({
                 style={{
                   width: "100%",
                   padding: "9px 10px",
-                  borderRadius: "6px",
+                  borderRadius: "5px",
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   color: "#0f172a",
@@ -381,7 +381,7 @@ export default function StaffModal({
                 style={{
                   width: "100%",
                   padding: "9px 12px",
-                  borderRadius: "6px",
+                  borderRadius: "5px",
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   color: "#0f172a",
@@ -405,7 +405,7 @@ export default function StaffModal({
             style={{
               background: "#f0fdf4",
               border: "1px solid #bbf7d0",
-              borderRadius: "10px",
+              borderRadius: "5px",
               padding: "14px 16px",
               marginBottom: "18px",
               display: "flex",
@@ -477,7 +477,7 @@ export default function StaffModal({
               onClick={onClose}
               style={{
                 padding: "9px 18px",
-                borderRadius: "8px",
+                borderRadius: "5px",
                 background: "#f1f5f9",
                 border: "1px solid #cbd5e1",
                 color: "#475569",
@@ -496,7 +496,7 @@ export default function StaffModal({
                 alignItems: "center",
                 gap: "7px",
                 padding: "9px 22px",
-                borderRadius: "8px",
+                borderRadius: "5px",
                 background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
                 border: "none",
                 color: "#ffffff",

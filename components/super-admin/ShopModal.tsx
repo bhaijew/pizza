@@ -185,7 +185,7 @@ export default function ShopModal({
           overflowY: "auto",
           background: "#ffffff",
           border: "1px solid #e2e8f0",
-          borderRadius: "14px",
+          borderRadius: "5px",
           padding: "28px 24px",
           boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
           color: "#0f172a",
@@ -207,7 +207,7 @@ export default function ShopModal({
               style={{
                 width: "42px",
                 height: "42px",
-                borderRadius: "10px",
+                borderRadius: "5px",
                 background: "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)",
                 color: "#ffffff",
                 display: "flex",
@@ -236,7 +236,7 @@ export default function ShopModal({
             style={{
               background: "#f1f5f9",
               border: "1px solid #cbd5e1",
-              borderRadius: "8px",
+              borderRadius: "5px",
               color: "#64748b",
               width: "32px",
               height: "32px",
@@ -257,7 +257,7 @@ export default function ShopModal({
           <div
             style={{
               padding: "12px 14px",
-              borderRadius: "8px",
+              borderRadius: "5px",
               background: "#fef2f2",
               border: "1px solid #fecaca",
               color: "#b91c1c",
@@ -280,7 +280,7 @@ export default function ShopModal({
             style={{
               background: "#ffffff",
               border: "1px solid #e2e8f0",
-              borderRadius: "10px",
+              borderRadius: "5px",
               padding: "16px",
               marginBottom: "16px",
               boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
@@ -293,7 +293,7 @@ export default function ShopModal({
                   Select Business Type / Niche
                 </span>
               </div>
-              <span style={{ fontSize: "11px", fontWeight: 700, color: "#0369a1", background: "#f0f9ff", padding: "2px 8px", borderRadius: "12px", border: "1px solid #bae6fd" }}>
+              <span style={{ fontSize: "11px", fontWeight: 700, color: "#0369a1", background: "#f0f9ff", padding: "2px 8px", borderRadius: "5px", border: "1px solid #bae6fd" }}>
                 Auto-configures POS & Features
               </span>
             </div>
@@ -346,7 +346,7 @@ export default function ShopModal({
                     style={{
                       textAlign: "left",
                       padding: "10px 12px",
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       border: isSelected ? "2px solid #ea580c" : "1px solid #e2e8f0",
                       background: isSelected ? "#fff7ed" : "#f8fafc",
                       cursor: "pointer",
@@ -382,7 +382,7 @@ export default function ShopModal({
                   color: "#475569",
                   background: "#f1f5f9",
                   padding: "6px 10px",
-                  borderRadius: "6px",
+                  borderRadius: "5px",
                 }}
               >
                 <span style={{ fontWeight: 800, color: "#0f172a" }}>Enabled Modules:</span>
@@ -430,7 +430,7 @@ export default function ShopModal({
             style={{
               background: "#f8fafc",
               border: "1px solid #e2e8f0",
-              borderRadius: "10px",
+              borderRadius: "5px",
               padding: "16px",
               marginBottom: "16px",
             }}
@@ -456,7 +456,7 @@ export default function ShopModal({
                   style={{
                     width: "100%",
                     padding: "9px 12px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#0f172a",
@@ -480,7 +480,7 @@ export default function ShopModal({
                   style={{
                     width: "100%",
                     padding: "9px 12px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#0f172a",
@@ -497,7 +497,7 @@ export default function ShopModal({
                 style={{
                   background: "#eff6ff",
                   border: "1px solid #bfdbfe",
-                  borderRadius: "8px",
+                  borderRadius: "5px",
                   padding: "10px 14px",
                   marginBottom: "14px",
                   display: "flex",
@@ -531,7 +531,7 @@ export default function ShopModal({
                     background: copiedSubdomain ? "#16a34a" : "#2563eb",
                     color: "#ffffff",
                     border: "none",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     padding: "7px 14px",
                     fontSize: "11px",
                     fontWeight: 700,
@@ -562,7 +562,7 @@ export default function ShopModal({
                   style={{
                     width: "100%",
                     padding: "9px 12px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#0f172a",
@@ -585,7 +585,7 @@ export default function ShopModal({
                   style={{
                     width: "100%",
                     padding: "9px 12px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#0f172a",
@@ -609,7 +609,7 @@ export default function ShopModal({
                 style={{
                   width: "100%",
                   padding: "9px 12px",
-                  borderRadius: "6px",
+                  borderRadius: "5px",
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   color: "#0f172a",
@@ -626,7 +626,7 @@ export default function ShopModal({
             style={{
               background: "#f8fafc",
               border: "1px solid #e2e8f0",
-              borderRadius: "10px",
+              borderRadius: "5px",
               padding: "16px",
               marginBottom: "16px",
             }}
@@ -674,7 +674,7 @@ export default function ShopModal({
                   style={{
                     width: "100%",
                     padding: "9px 12px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#ea580c",
@@ -726,7 +726,7 @@ export default function ShopModal({
                   style={{
                     width: "100%",
                     padding: "9px 12px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#16a34a",
@@ -755,7 +755,7 @@ export default function ShopModal({
                   style={{
                     width: "100%",
                     padding: "9px 10px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#0f172a",
@@ -783,7 +783,7 @@ export default function ShopModal({
                   style={{
                     width: "100%",
                     padding: "9px 10px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#0f172a",
@@ -808,7 +808,7 @@ export default function ShopModal({
                   style={{
                     width: "100%",
                     padding: "9px 10px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: status === "active" ? "#f0fdf4" : "#fef2f2",
                     color: status === "active" ? "#16a34a" : "#dc2626",
@@ -830,7 +830,7 @@ export default function ShopModal({
             style={{
               background: "#f8fafc",
               border: "1px solid #e2e8f0",
-              borderRadius: "10px",
+              borderRadius: "5px",
               padding: "16px",
               marginBottom: "16px",
             }}
@@ -855,7 +855,7 @@ export default function ShopModal({
                   style={{
                     width: "100%",
                     padding: "9px 10px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#0f172a",
@@ -879,7 +879,7 @@ export default function ShopModal({
                   style={{
                     width: "100%",
                     padding: "9px 10px",
-                    borderRadius: "6px",
+                    borderRadius: "5px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#0f172a",
@@ -906,7 +906,7 @@ export default function ShopModal({
               style={{
                 width: "100%",
                 padding: "9px 12px",
-                borderRadius: "6px",
+                borderRadius: "5px",
                 border: "1px solid #cbd5e1",
                 background: "#ffffff",
                 color: "#0f172a",
@@ -924,7 +924,7 @@ export default function ShopModal({
               onClick={onClose}
               style={{
                 padding: "9px 18px",
-                borderRadius: "8px",
+                borderRadius: "5px",
                 background: "#f1f5f9",
                 border: "1px solid #cbd5e1",
                 color: "#475569",
@@ -943,7 +943,7 @@ export default function ShopModal({
                 alignItems: "center",
                 gap: "7px",
                 padding: "9px 22px",
-                borderRadius: "8px",
+                borderRadius: "5px",
                 background: "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)",
                 border: "none",
                 color: "#ffffff",

@@ -167,7 +167,7 @@ export default function SuperAdminLoginPage() {
             style={{
               width: "36px",
               height: "36px",
-              borderRadius: "10px",
+              borderRadius: "5px",
               background: "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)",
               display: "flex",
               alignItems: "center",
@@ -197,7 +197,7 @@ export default function SuperAdminLoginPage() {
                 alignItems: "center",
                 gap: "7px",
                 padding: "6px 12px",
-                borderRadius: "20px",
+                borderRadius: "5px",
                 background: "rgba(15, 23, 42, 0.8)",
                 border: "1px solid rgba(255, 255, 255, 0.1)",
                 backdropFilter: "blur(12px)",
@@ -228,7 +228,7 @@ export default function SuperAdminLoginPage() {
               alignItems: "center",
               gap: "6px",
               padding: "6px 12px",
-              borderRadius: "20px",
+              borderRadius: "5px",
               background: "rgba(16, 185, 129, 0.1)",
               border: "1px solid rgba(16, 185, 129, 0.25)",
               fontSize: "11px",
@@ -257,7 +257,7 @@ export default function SuperAdminLoginPage() {
           style={{
             background: "linear-gradient(135deg, rgba(239, 68, 68, 0.35) 0%, rgba(234, 88, 12, 0.2) 50%, rgba(99, 102, 241, 0.2) 100%)",
             padding: "1px",
-            borderRadius: "20px",
+            borderRadius: "5px",
             boxShadow: "0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 35px -5px rgba(239, 68, 68, 0.25)",
           }}
         >
@@ -278,7 +278,7 @@ export default function SuperAdminLoginPage() {
                   style={{
                     position: "absolute",
                     inset: "-6px",
-                    borderRadius: "22px",
+                    borderRadius: "5px",
                     background: "linear-gradient(135deg, rgba(239, 68, 68, 0.4), rgba(234, 88, 12, 0.4))",
                     filter: "blur(10px)",
                     opacity: 0.8,
@@ -289,7 +289,7 @@ export default function SuperAdminLoginPage() {
                     position: "relative",
                     width: "70px",
                     height: "70px",
-                    borderRadius: "18px",
+                    borderRadius: "5px",
                     background: "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)",
                     display: "flex",
                     alignItems: "center",
@@ -314,7 +314,7 @@ export default function SuperAdminLoginPage() {
                     background: "rgba(239, 68, 68, 0.16)",
                     border: "1px solid rgba(239, 68, 68, 0.35)",
                     padding: "3px 10px",
-                    borderRadius: "20px",
+                    borderRadius: "5px",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "5px",
@@ -354,7 +354,7 @@ export default function SuperAdminLoginPage() {
                 style={{
                   marginBottom: "20px",
                   padding: "12px 14px",
-                  borderRadius: "10px",
+                  borderRadius: "5px",
                   background: "rgba(239, 68, 68, 0.15)",
                   border: "1px solid rgba(239, 68, 68, 0.4)",
                   color: "#fca5a5",
@@ -377,7 +377,7 @@ export default function SuperAdminLoginPage() {
                 style={{
                   marginBottom: "16px",
                   padding: "8px 12px",
-                  borderRadius: "8px",
+                  borderRadius: "5px",
                   background: "rgba(245, 158, 11, 0.15)",
                   border: "1px solid rgba(245, 158, 11, 0.4)",
                   color: "#fcd34d",
@@ -428,7 +428,7 @@ export default function SuperAdminLoginPage() {
                     style={{
                       background: "rgba(255, 255, 255, 0.05)",
                       border: "1px solid rgba(255, 255, 255, 0.12)",
-                      borderRadius: "6px",
+                      borderRadius: "5px",
                       padding: "2px 8px",
                       fontSize: "11px",
                       fontWeight: 700,
@@ -462,7 +462,7 @@ export default function SuperAdminLoginPage() {
                     style={{
                       width: "100%",
                       padding: "13px 44px 13px 14px",
-                      borderRadius: "10px",
+                      borderRadius: "5px",
                       border: "1px solid rgba(255, 255, 255, 0.18)",
                       background: "rgba(15, 23, 42, 0.75)",
                       color: "#ffffff",
@@ -506,7 +506,7 @@ export default function SuperAdminLoginPage() {
                 style={{
                   width: "100%",
                   padding: "13px 18px",
-                  borderRadius: "10px",
+                  borderRadius: "5px",
                   background: isPending
                     ? "rgba(239, 68, 68, 0.5)"
                     : "linear-gradient(135deg, #ef4444 0%, #ea580c 100%)",
@@ -557,7 +557,7 @@ export default function SuperAdminLoginPage() {
               style={{
                 marginTop: "24px",
                 padding: "12px 14px",
-                borderRadius: "10px",
+                borderRadius: "5px",
                 background: "rgba(255, 255, 255, 0.03)",
                 border: "1px solid rgba(255, 255, 255, 0.06)",
                 display: "grid",
