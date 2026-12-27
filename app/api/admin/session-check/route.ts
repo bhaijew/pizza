@@ -29,7 +29,30 @@ function clearAllAdminCookies(res: NextResponse) {
   }
 }
 
+function getPublicOrigin(request: NextRequest): string {
+  const rawHost = (
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    ""
+  )
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  const host = rawHost.split(":")[0];
+  const rawProto = (request.headers.get("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
+  const isLocalHost = !host || host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0";
+  if (!isLocalHost) {
+    const proto = rawProto === "http" && host.endsWith(".localhost") ? "http" : rawProto || "https";
+    return `${proto}://${rawHost}`;
+  }
+  if (process.env.NODE_ENV === "production") {
+    return (process.env.NEXT_PUBLIC_APP_URL || "https://solewhat.store").replace(/\/+$/, "");
+  }
+  return new URL(request.url).origin;
+}
+
 export async function GET(request: NextRequest) {
+  const publicOrigin = getPublicOrigin(request);
   const { searchParams } = new URL(request.url);
   const redirectTarget = searchParams.get("redirect");
   const safeRedirectPath =
@@ -45,7 +68,7 @@ export async function GET(request: NextRequest) {
     if (safeRedirectPath) {
       const url = new URL(
         `${safeRedirectPath}${safeRedirectPath.includes("?") ? "&" : "?"}reason=session_expired`,
-        request.url
+        publicOrigin
       );
       const res = NextResponse.redirect(url);
       clearAllAdminCookies(res);
@@ -59,7 +82,7 @@ export async function GET(request: NextRequest) {
   // Super Admin / Master sessions are never revoked by branch-level revocation
   if (claims.isMaster || !claims.shopId) {
     if (safeRedirectPath) {
-      return NextResponse.redirect(new URL(safeRedirectPath, request.url));
+      return NextResponse.redirect(new URL(safeRedirectPath, publicOrigin));
     }
     return NextResponse.json({ valid: true, isMaster: true }, { status: 200 });
   }
@@ -78,7 +101,7 @@ export async function GET(request: NextRequest) {
           if (safeRedirectPath) {
             const url = new URL(
               `${safeRedirectPath}${safeRedirectPath.includes("?") ? "&" : "?"}reason=suspended`,
-              request.url
+              publicOrigin
             );
             const res = NextResponse.redirect(url);
             clearAllAdminCookies(res);
@@ -96,7 +119,7 @@ export async function GET(request: NextRequest) {
             if (safeRedirectPath) {
               const url = new URL(
                 `${safeRedirectPath}${safeRedirectPath.includes("?") ? "&" : "?"}reason=session_expired`,
-                request.url
+                publicOrigin
               );
               const res = NextResponse.redirect(url);
               clearAllAdminCookies(res);
@@ -117,7 +140,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (safeRedirectPath) {
-    return NextResponse.redirect(new URL(safeRedirectPath, request.url));
+    return NextResponse.redirect(new URL(safeRedirectPath, publicOrigin));
   }
   return NextResponse.json({ valid: true, shopId: claims.shopId }, { status: 200 });
 }

@@ -15,13 +15,24 @@ export async function proxy(request: NextRequest) {
   // Refresh Supabase session cookies
   const supabaseResponse = createClient(request);
 
-  // Extract shop slug from subdomain (if applicable)
+  // Resolve public origin safely behind Traefik/Coolify/Cloudflare reverse proxies
+  // Never redirect users to internal Docker http://localhost:3000
   const rawHost = (
     request.headers.get("x-forwarded-host") ||
     request.headers.get("host") ||
     ""
-  ).toLowerCase();
+  )
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
   const host = rawHost.split(":")[0]; // strip port
+  const rawProto = (request.headers.get("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
+  const isLocalHost = !host || host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0";
+  const publicOrigin = !isLocalHost
+    ? `${rawProto === "http" && host.endsWith(".localhost") ? "http" : rawProto || "https"}://${rawHost}`
+    : process.env.NODE_ENV === "production"
+    ? (process.env.NEXT_PUBLIC_APP_URL || "https://solewhat.store").replace(/\/+$/, "")
+    : request.nextUrl.origin;
 
   let subdomain: string | null = null;
   if (host.endsWith(".solewhat.store")) {
@@ -42,7 +53,7 @@ export async function proxy(request: NextRequest) {
     const valid = token ? await verifySuperAdminSessionToken(token) : false;
 
     if (!valid) {
-      const loginUrl = new URL("/super-admin/login", request.url);
+      const loginUrl = new URL("/super-admin/login", publicOrigin);
       loginUrl.searchParams.set("from", pathname);
       return NextResponse.redirect(loginUrl);
     }
@@ -54,7 +65,7 @@ export async function proxy(request: NextRequest) {
     const session = token ? await verifyAdminSession(token) : null;
 
     if (!session) {
-      const loginUrl = new URL("/admin/login", request.url);
+      const loginUrl = new URL("/admin/login", publicOrigin);
       loginUrl.searchParams.set("from", pathname);
       return NextResponse.redirect(loginUrl);
     }
@@ -69,7 +80,7 @@ export async function proxy(request: NextRequest) {
       session.shopSlug.toLowerCase() !== subdomain.toLowerCase() &&
       session.shopSlug.toLowerCase().replace(/[-_]/g, "") !== subdomain.toLowerCase().replace(/[-_]/g, "")
     ) {
-      const loginUrl = new URL("/admin/login", request.url);
+      const loginUrl = new URL("/admin/login", publicOrigin);
       loginUrl.searchParams.set("from", pathname);
       return NextResponse.redirect(loginUrl);
     }

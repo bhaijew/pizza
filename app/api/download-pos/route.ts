@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  * Vercel Serverless Function 50MB payload bundle limits.
  */
 export async function GET(request: NextRequest) {
-  // Direct download from GitHub Releases latest version (v1.8.29)
-  const githubReleaseUrl = "https://github.com/bhaijew/sole/releases/download/v1.8.29/Sole-What-Setup-1.8.29.exe";
+  // Direct download from GitHub Releases latest version (v1.8.30)
+  const githubReleaseUrl = "https://github.com/bhaijew/sole/releases/download/v1.8.30/Sole-What-Setup-1.8.30.exe";
   return NextResponse.redirect(githubReleaseUrl, 307);
 }
