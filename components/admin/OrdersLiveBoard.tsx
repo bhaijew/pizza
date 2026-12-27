@@ -41,8 +41,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import OrderCustomerEditModal from "@/components/admin/OrderCustomerEditModal";
-import ThermalDualPrintModal from "@/components/admin/ThermalDualPrintModal";
-import WhatsAppSlipModal from "@/components/admin/WhatsAppSlipModal";
+import ThermalDualPrintModal, { normalizeOrderForPrint } from "@/components/admin/ThermalDualPrintModal";
+import { generateOrderSlipImage } from "@/lib/receipt-image-generator";
 import type { DeliveryRider } from "@/lib/admin-actions";
 import AudioNotificationController, {
   playAlertChime,
@@ -224,8 +224,78 @@ export default function OrdersLiveBoard({
   // Thermal Printing state
   const [printingOrder, setPrintingOrder] = useState<Order | null>(null);
   const [printTab, setPrintTab] = useState<"counter" | "kitchen" | "dual">("dual");
-  // Manual WhatsApp Slip Image Modal state
-  const [slipModalOrder, setSlipModalOrder] = useState<Order | null>(null);
+  // Instant 1-click WhatsApp Slip Image dispatch state (no popup modal)
+  const [sendingSlipOrderId, setSendingSlipOrderId] = useState<number | null>(null);
+  const [slipToast, setSlipToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const showSlipToast = (type: "success" | "error", text: string) => {
+    setSlipToast({ type, text });
+    setTimeout(() => {
+      setSlipToast((prev) => (prev?.text === text ? null : prev));
+    }, type === "success" ? 3500 : 4500);
+  };
+
+  const handleDirectSendWhatsAppSlip = async (order: Order) => {
+    const trimmedPhone = (order.customer_phone || "").trim();
+    if (!trimmedPhone) {
+      showSlipToast("error", `Order #${order.order_number}: Customer WhatsApp number missing!`);
+      return;
+    }
+
+    setSendingSlipOrderId(order.id);
+    try {
+      const normalized = normalizeOrderForPrint(order, {
+        name: shopName,
+        address: shopAddress,
+        phone: shopPhone,
+        currencySymbol: currencySymbol,
+      });
+      const slipImage = await generateOrderSlipImage(normalized);
+
+      const formData = new FormData();
+      formData.append("file", slipImage.blob, slipImage.fileName);
+      formData.append("phone", trimmedPhone);
+      formData.append("orderId", String(order.id));
+      formData.append("orderNumber", order.order_number);
+      if (order.shop_id || shopId) {
+        formData.append("shopId", String(order.shop_id || shopId));
+      }
+      formData.append(
+        "caption",
+        `🧾 *Order Receipt #${order.order_number}*\nThank you for ordering from *${shopName || "our restaurant"}*!`
+      );
+
+      const res = await fetch("/api/orders/send-whatsapp-slip", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        showSlipToast("error", data.error || `Failed to send slip (HTTP ${res.status})`);
+        return;
+      }
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === order.id
+            ? {
+                ...o,
+                notes: o.notes?.includes("[SLIP_SENT]")
+                  ? o.notes
+                  : o.notes
+                  ? `${o.notes} [SLIP_SENT]`
+                  : "[SLIP_SENT]",
+              }
+            : o
+        )
+      );
+      showSlipToast("success", `✓ Order #${order.order_number} slip sent on WhatsApp to ${data.phone || trimmedPhone}`);
+    } catch (err: any) {
+      showSlipToast("error", err?.message || "Failed to send WhatsApp slip.");
+    } finally {
+      setSendingSlipOrderId((curr) => (curr === order.id ? null : curr));
+    }
+  };
   const [copiedKdsLink, setCopiedKdsLink] = useState(false);
   const [editingFeeOrderId, setEditingFeeOrderId] = useState<number | null>(null);
   const [feeInput, setFeeInput] = useState<string>("");
@@ -2621,25 +2691,37 @@ export default function OrdersLiveBoard({
                       )}
                     </div>
 
-                    {/* ROW 1.5: Manual WhatsApp Receipt Slip Image Button */}
+                    {/* ROW 1.5: Instant 1-Click WhatsApp Receipt Slip Image Button (No Popup) */}
                     <button
                       type="button"
-                      onClick={() => setSlipModalOrder(order)}
+                      disabled={sendingSlipOrderId === order.id}
+                      onClick={() => handleDirectSendWhatsAppSlip(order)}
                       style={{
                         width: "100%",
                         height: "30px",
                         borderRadius: "6px",
-                        background: order.notes?.includes("[SLIP_SENT]")
-                          ? "#f0fdf4"
-                          : "linear-gradient(135deg, #16a34a 0%, #15803d 100%)",
-                        color: order.notes?.includes("[SLIP_SENT]") ? "#15803d" : "#ffffff",
+                        background:
+                          sendingSlipOrderId === order.id
+                            ? "#dcfce7"
+                            : order.notes?.includes("[SLIP_SENT]")
+                            ? "#f0fdf4"
+                            : "linear-gradient(135deg, #16a34a 0%, #15803d 100%)",
+                        color:
+                          sendingSlipOrderId === order.id || order.notes?.includes("[SLIP_SENT]")
+                            ? "#15803d"
+                            : "#ffffff",
                         fontSize: "11px",
                         fontWeight: 800,
-                        border: order.notes?.includes("[SLIP_SENT]") ? "1px solid #86efac" : "none",
-                        cursor: "pointer",
-                        boxShadow: order.notes?.includes("[SLIP_SENT]")
-                          ? "none"
-                          : "0 2px 4px rgba(22, 163, 74, 0.2)",
+                        border:
+                          sendingSlipOrderId === order.id || order.notes?.includes("[SLIP_SENT]")
+                            ? "1px solid #86efac"
+                            : "none",
+                        cursor: sendingSlipOrderId === order.id ? "wait" : "pointer",
+                        opacity: sendingSlipOrderId === order.id ? 0.85 : 1,
+                        boxShadow:
+                          sendingSlipOrderId === order.id || order.notes?.includes("[SLIP_SENT]")
+                            ? "none"
+                            : "0 2px 4px rgba(22, 163, 74, 0.2)",
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -2649,9 +2731,15 @@ export default function OrdersLiveBoard({
                         transition: "all 0.15s ease",
                       }}
                       className="hover:brightness-105 active:scale-[0.98]"
-                      title="Preview & send real order slip PNG image to customer on WhatsApp"
+                      title="Send real order slip PNG image directly to customer on WhatsApp"
                     >
-                      <span>{order.notes?.includes("[SLIP_SENT]") ? "✓ Slip Sent (Send Again)" : "🧾 Send Slip on WhatsApp"}</span>
+                      <span>
+                        {sendingSlipOrderId === order.id
+                          ? "⏳ Sending Slip..."
+                          : order.notes?.includes("[SLIP_SENT]")
+                          ? "✓ Slip Sent (Send Again)"
+                          : "🧾 Send Slip on WhatsApp"}
+                      </span>
                     </button>
 
                     {/* ROW 2: Utility Toolbelt (Cancel, Delete) */}
@@ -2774,35 +2862,48 @@ export default function OrdersLiveBoard({
         }}
       />
 
-      {/* ─── MANUAL WHATSAPP ORDER SLIP IMAGE MODAL ─────────────────── */}
-      {slipModalOrder && (
-        <WhatsAppSlipModal
-          order={slipModalOrder}
-          shopInfo={{
-            id: shopId,
-            name: shopName,
-            address: shopAddress,
-            phone: shopPhone,
-            currencySymbol: currencySymbol,
+      {/* ─── NON-BLOCKING INSTANT WHATSAPP SLIP TOAST ──────────────── */}
+      {slipToast && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "20px",
+            right: "20px",
+            zIndex: 1100,
+            maxWidth: "360px",
+            padding: "11px 15px",
+            borderRadius: "8px",
+            background: slipToast.type === "success" ? "#15803d" : "#b91c1c",
+            color: "#ffffff",
+            fontSize: "12px",
+            fontWeight: 800,
+            boxShadow: "0 10px 25px rgba(15, 23, 42, 0.28)",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
           }}
-          onClose={() => setSlipModalOrder(null)}
-          onSent={(sentOrderId) => {
-            setOrders((prev) =>
-              prev.map((o) =>
-                o.id === sentOrderId
-                  ? {
-                      ...o,
-                      notes: o.notes?.includes("[SLIP_SENT]")
-                        ? o.notes
-                        : o.notes
-                        ? `${o.notes} [SLIP_SENT]`
-                        : "[SLIP_SENT]",
-                    }
-                  : o
-              )
-            );
-          }}
-        />
+        >
+          <span style={{ flex: 1, lineHeight: 1.35 }}>{slipToast.text}</span>
+          <button
+            type="button"
+            onClick={() => setSlipToast(null)}
+            style={{
+              background: "rgba(255,255,255,0.2)",
+              border: "none",
+              color: "#ffffff",
+              borderRadius: "4px",
+              width: "20px",
+              height: "20px",
+              cursor: "pointer",
+              fontSize: "12px",
+              fontWeight: 900,
+              lineHeight: 1,
+            }}
+            aria-label="Dismiss"
+          >
+            ×
+          </button>
+        </div>
       )}
 
       {/* ─── THERMAL DUAL PRINT MODAL (COUNTER RECEIPT + KITCHEN KOT) ── */}
