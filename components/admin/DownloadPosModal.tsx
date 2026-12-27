@@ -45,7 +45,7 @@ export default function DownloadPosModal({
       setDownloadStarted(true);
       const a = document.createElement("a");
       a.href = "/api/download-pos";
-      a.download = "Sole-What-Setup-1.8.27.exe";
+      a.download = "Sole-What-Setup-1.8.28.exe";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -58,7 +58,7 @@ export default function DownloadPosModal({
     setIsDownloading(true);
     const a = document.createElement("a");
     a.href = "/api/download-pos";
-    a.download = "Sole-What-Setup-1.8.27.exe";
+    a.download = "Sole-What-Setup-1.8.28.exe";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

@@ -154,7 +154,7 @@ export default function ProductForm({
   const addVariation = () => {
     setVariations((prev) => [
       ...prev,
-      { id: `var-${Date.now()}`, name: "Medium", price: parseFloat(price) || 0, is_default: prev.length === 0 },
+      { id: `var-${Date.now()}`, name: "", price: parseFloat(price) || 0, is_default: prev.length === 0 },
     ]);
   };
 
@@ -1181,7 +1181,7 @@ export default function ProductForm({
                   <input
                     type="text"
                     value={v.name}
-                    placeholder="e.g. Medium (10 inch)"
+                    placeholder="e.g. 500ml, 1.5L, Small, Large, XL"
                     onChange={(e) => updateVariation(idx, "name", e.target.value)}
                     style={{
                       padding: "8px 12px",
