@@ -19,12 +19,12 @@ import {
 } from "lucide-react";
 
 const APK_DIRECT_URL = "https://github.com/bhaijew/appsolewhat/releases/latest/download/app-release.apk";
-const APP_VERSION = "1.0.19";
+const APP_VERSION = "1.0.20";
 const BUILD_NUM = "20";
-const APK_SIZE = "55.8 MB";
-const RELEASE_DATE = "Nov 15, 2026";
-const EXE_DIRECT_URL = "https://github.com/bhaijew/sole/releases/download/v1.8.26/Sole-What-Setup-1.8.26.exe";
-const EXE_VERSION = "1.8.26";
+const APK_SIZE = "55.6 MB";
+const RELEASE_DATE = "Dec 2026";
+const EXE_DIRECT_URL = "/api/download-pos";
+const EXE_VERSION = "1.8.31";
 const EXE_SIZE = "~85 MB";
 const THEME_STORAGE_KEY = "pizza_admin_download_theme";
 

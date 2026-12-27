@@ -7,7 +7,8 @@ export async function GET() {
     {
       version: "1.0.20",
       version_code: 20,
-      download_url: "https://solewhat.store/pizza-admin.apk",
+      download_url:
+        "https://github.com/bhaijew/appsolewhat/releases/latest/download/app-release.apk",
       release_notes:
         "SoleWhat Admin App v1.0.20 with multi-tenant branch isolation, real-time live order sync, and staff PIN authentication.",
       min_supported_version: "1.0.18",

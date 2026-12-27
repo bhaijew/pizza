@@ -1420,7 +1420,7 @@ export default function HomePage() {
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs sm:text-sm font-bold transition-all no-underline"
                 >
                   <Laptop size={15} className="text-orange-400" />
-                  <span>Download POS App (v1.8.26 .exe)</span>
+                  <span>Download POS App (v1.8.31 .exe)</span>
                 </a>
               </div>
             </div>
@@ -1500,7 +1500,7 @@ export default function HomePage() {
                 </li>
                 <li>
                   <Link href="/download-app" className="hover:text-white transition">
-                    Android APK (v1.0.19)
+                    Android APK (v1.0.20)
                   </Link>
                 </li>
               </ul>

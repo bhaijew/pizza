@@ -1400,12 +1400,9 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
               <span className="sm:hidden">Staff</span>
             </button>
 
-            {/* Direct POS Download (No Popup) */}
+            {/* Direct POS Auto-Download (Latest GitHub Release) */}
             <a
-              href="https://github.com/bhaijew/sole/releases/download/v1.8.27/Sole-What-Setup-1.8.27.exe"
-              download="Sole-What-Setup-1.8.27.exe"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/api/download-pos"
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -1422,10 +1419,10 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                 textDecoration: "none",
               }}
               className="hover:scale-105 transition-transform"
-              title="Download FloDesktop POS Setup 1.8.27.exe (Direct Download)"
+              title="Auto-download latest SoleWhat POS Setup (.exe) from GitHub"
             >
               <Download size={14} />
-              <span className="hidden sm:inline">Download POS (1.8.27)</span>
+              <span className="hidden sm:inline">Download POS (Latest)</span>
               <span className="sm:hidden">POS</span>
             </a>
           </div>
@@ -3596,10 +3593,7 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                   </button>
 
                   <a
-                    href="https://github.com/bhaijew/sole/releases/download/v1.8.27/Sole-What-Setup-1.8.27.exe"
-                    download="Sole-What-Setup-1.8.27.exe"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href="/api/download-pos"
                     style={{
                       display: "inline-flex",
                       alignItems: "center",
@@ -3615,10 +3609,10 @@ CREATE POLICY "Service full pos_staff" ON public.pos_staff FOR ALL TO service_ro
                       boxShadow: "0 3px 12px rgba(16, 185, 129, 0.3)",
                     }}
                     className="hover:scale-105 transition-transform"
-                    title="Download FloDesktop POS Setup 1.8.27.exe (Direct Download)"
+                    title="Auto-download latest SoleWhat POS Setup (.exe) from GitHub"
                   >
                     <Download size={15} />
-                    <span>Download POS Setup (v1.8.27.exe)</span>
+                    <span>Download POS Setup (Latest .exe)</span>
                   </a>
 
                   <button

@@ -770,12 +770,9 @@ export default function AdminShell({
             background: isLight ? "#f8fafc" : "rgba(0, 0, 0, 0.22)",
           }}
         >
-          {/* Direct POS App Download (No Popup) */}
+          {/* Direct POS App Auto-Download (Latest GitHub Release) */}
           <a
-            href="https://github.com/bhaijew/sole/releases/download/v1.8.27/Sole-What-Setup-1.8.27.exe"
-            download="Sole-What-Setup-1.8.27.exe"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="/api/download-pos"
             style={{
               width: "100%",
               display: "flex",
@@ -793,10 +790,10 @@ export default function AdminShell({
               transition: "all 0.15s ease",
             }}
             className="hover:opacity-90"
-            title="Download FloDesktop POS Setup 1.8.27.exe (Direct Download)"
+            title="Auto-download latest SoleWhat POS Setup (.exe) from GitHub"
           >
             <Download size={13} />
-            <span>Download POS App (1.8.27)</span>
+            <span>Download POS App (Latest)</span>
           </a>
 
           {/* Dark Mode Toggle */}
@@ -1505,12 +1502,9 @@ export default function AdminShell({
               flexShrink: 0,
             }}
           >
-            {/* Direct POS App Download (No Popup) */}
+            {/* Direct POS App Auto-Download (Latest GitHub Release) */}
             <a
-              href="https://github.com/bhaijew/sole/releases/download/v1.8.27/Sole-What-Setup-1.8.27.exe"
-              download="Sole-What-Setup-1.8.27.exe"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/api/download-pos"
               style={{
                 width: "100%",
                 display: "flex",
@@ -1528,10 +1522,10 @@ export default function AdminShell({
                 transition: "all 0.15s ease",
               }}
               className="hover:opacity-90"
-              title="Download FloDesktop POS Setup 1.8.27.exe"
+              title="Auto-download latest SoleWhat POS Setup (.exe) from GitHub"
             >
               <Download size={13} />
-              <span>Download POS App (1.8.27)</span>
+              <span>Download POS App (Latest)</span>
             </a>
 
             {/* Dark Mode Toggle */}
