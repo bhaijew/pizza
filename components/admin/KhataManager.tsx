@@ -196,12 +196,17 @@ export default function KhataManager({
   };
 
   const openTxModal = (acc: KhataAccount, type: "udhaar" | "payment" | "advance") => {
+    setAccountModalOpen(false);
+    setLedgerAccount(null);
     setTxModalAccount(acc);
     setTxType(type);
     setTxAmount("");
     setTxMethod(type === "udhaar" ? "credit" : "cash");
     setTxOrderRef("");
     setTxNote("");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const handleRecordTx = (e: React.FormEvent) => {
@@ -257,9 +262,14 @@ export default function KhataManager({
   };
 
   const openLedger = async (acc: KhataAccount) => {
+    setAccountModalOpen(false);
+    setTxModalAccount(null);
     setLedgerAccount(acc);
     setLedgerLoading(true);
     setLedgerRows([]);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
     const res = await getKhataAccountLedger(acc.id);
     setLedgerLoading(false);
     if (res.error) {
@@ -598,6 +608,314 @@ export default function KhataManager({
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Inline Quick Entry Form (+ Udhaar / - Payment / + Advance) */}
+      {txModalAccount && (
+        <div
+          style={{
+            background: "#ffffff",
+            border: txType === "udhaar" ? "2px solid #ef4444" : "2px solid #16a34a",
+            borderRadius: "6px",
+            padding: "20px",
+            marginBottom: "18px",
+            boxShadow: "0 6px 20px rgba(15, 23, 42, 0.08)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", borderBottom: "1px solid #e2e8f0", paddingBottom: "10px" }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 900, color: "#0f172a" }}>
+                Record Entry — {txModalAccount.customer_name}
+              </h2>
+              <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                Current Balance:{" "}
+                <b>
+                  {currencySymbol}
+                  {txModalAccount.current_balance.toLocaleString()}
+                </b>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTxModalAccount(null)}
+              style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "5px", cursor: "pointer", color: "#475569", padding: "5px" }}
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(110px, 180px))", gap: "8px", marginBottom: "14px" }}>
+            {(
+              [
+                { id: "udhaar", label: "+ Udhaar", color: "#dc2626", bg: "#fef2f2" },
+                { id: "payment", label: "- Receive Payment", color: "#15803d", bg: "#f0fdf4" },
+                { id: "advance", label: "+ Advance Wallet", color: "#2563eb", bg: "#eff6ff" },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTxType(t.id);
+                  setTxMethod(t.id === "udhaar" ? "credit" : "cash");
+                }}
+                style={{
+                  padding: "8px 10px",
+                  borderRadius: "5px",
+                  border: txType === t.id ? `2px solid ${t.color}` : "1px solid #cbd5e1",
+                  background: txType === t.id ? t.bg : "#ffffff",
+                  color: txType === t.id ? t.color : "#475569",
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleRecordTx} style={{ display: "grid", gap: "12px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>
+                  Amount ({currencySymbol.trim()}) *
+                </label>
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  step="any"
+                  autoFocus
+                  value={txAmount}
+                  onChange={(e) => setTxAmount(e.target.value)}
+                  placeholder="e.g. 1500"
+                  style={{ width: "100%", padding: "9px 12px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "15px", fontWeight: 800 }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>
+                  Payment Method
+                </label>
+                <select
+                  value={txMethod}
+                  onChange={(e) => setTxMethod(e.target.value as any)}
+                  style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px", background: "#ffffff" }}
+                >
+                  <option value="cash">Cash</option>
+                  <option value="jazzcash">JazzCash</option>
+                  <option value="easypaisa">EasyPaisa</option>
+                  <option value="bank">Bank Transfer</option>
+                  <option value="online">Online</option>
+                  <option value="credit">On Credit (Udhaar)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>
+                  Order # (Optional)
+                </label>
+                <input
+                  value={txOrderRef}
+                  onChange={(e) => setTxOrderRef(e.target.value)}
+                  placeholder="#1045"
+                  style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>
+                  Note / Item Details
+                </label>
+                <input
+                  value={txNote}
+                  onChange={(e) => setTxNote(e.target.value)}
+                  placeholder="e.g. 2 Large Pizza + 1.5L Drink"
+                  style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <button
+                type="button"
+                onClick={() => setTxModalAccount(null)}
+                style={{ padding: "9px 16px", borderRadius: "5px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                style={{
+                  padding: "9px 20px",
+                  borderRadius: "5px",
+                  border: "none",
+                  background: txType === "udhaar" ? "#dc2626" : "#15803d",
+                  color: "#ffffff",
+                  fontSize: "13px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                {isPending
+                  ? "Saving..."
+                  : txType === "udhaar"
+                  ? "Save Udhaar Entry"
+                  : txType === "advance"
+                  ? "Add Prepaid Wallet Deposit"
+                  : "Record Payment Received"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Inline Full Ledger Panel (Inside Page) */}
+      {ledgerAccount && (
+        <div
+          style={{
+            background: "#ffffff",
+            border: "2px solid #0f172a",
+            borderRadius: "6px",
+            marginBottom: "18px",
+            overflow: "hidden",
+            boxShadow: "0 6px 20px rgba(15, 23, 42, 0.08)",
+          }}
+        >
+          <div
+            style={{
+              padding: "14px 18px",
+              borderBottom: "1px solid #e2e8f0",
+              background: "#f8fafc",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "12px",
+              flexWrap: "wrap",
+            }}
+          >
+            <div>
+              <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 900, color: "#0f172a" }}>
+                {ledgerAccount.customer_name} — Full Khata Ledger
+              </h2>
+              <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                {ledgerAccount.customer_phone} &bull; Balance:{" "}
+                <b style={{ color: ledgerAccount.current_balance > 0 ? "#dc2626" : "#15803d" }}>
+                  {ledgerAccount.current_balance > 0
+                    ? `Due ${currencySymbol}${ledgerAccount.current_balance.toLocaleString()}`
+                    : ledgerAccount.current_balance < 0
+                    ? `Credit ${currencySymbol}${Math.abs(ledgerAccount.current_balance).toLocaleString()}`
+                    : "Settled (0)"}
+                </b>
+              </div>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <button
+                type="button"
+                onClick={handlePrintLedger}
+                style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "7px 12px", borderRadius: "5px", border: "1px solid #cbd5e1", background: "#ffffff", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}
+              >
+                <Printer size={14} /> Print
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSendWhatsApp(ledgerAccount)}
+                style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "7px 12px", borderRadius: "5px", border: "none", background: "#25d366", color: "#ffffff", fontSize: "12px", fontWeight: 800, cursor: "pointer" }}
+              >
+                <MessageSquare size={14} /> WhatsApp
+              </button>
+              <button
+                type="button"
+                onClick={() => setLedgerAccount(null)}
+                style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "5px", cursor: "pointer", color: "#475569", padding: "5px" }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+
+          <div style={{ padding: "14px 18px", maxHeight: "420px", overflowY: "auto" }}>
+            {ledgerLoading ? (
+              <div style={{ padding: "24px", textAlign: "center", color: "#64748b", fontSize: "13px" }}>
+                Loading ledger entries...
+              </div>
+            ) : ledgerRows.length === 0 ? (
+              <div style={{ padding: "24px", textAlign: "center", color: "#64748b", fontSize: "13px" }}>
+                No transactions recorded yet.
+              </div>
+            ) : (
+              <div style={{ display: "grid", gap: "8px" }}>
+                {ledgerRows.map((tx) => (
+                  <div
+                    key={tx.id}
+                    style={{
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "5px",
+                      padding: "10px 12px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "10px",
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+                        <span
+                          style={{
+                            fontSize: "10.5px",
+                            fontWeight: 800,
+                            padding: "2px 6px",
+                            borderRadius: "4px",
+                            textTransform: "uppercase",
+                            background: tx.entry_type === "udhaar" ? "#fef2f2" : "#f0fdf4",
+                            color: tx.entry_type === "udhaar" ? "#dc2626" : "#15803d",
+                          }}
+                        >
+                          {tx.entry_type}
+                        </span>
+                        <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>
+                          {tx.note || tx.order_reference || "Khata Entry"}
+                        </span>
+                        {tx.order_reference && tx.note && (
+                          <span style={{ fontSize: "11px", color: "#4f46e5", fontWeight: 700 }}>
+                            ({tx.order_reference})
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#64748b", marginTop: "3px" }}>
+                        {new Date(tx.created_at).toLocaleString("en-PK")} &bull; {tx.payment_method.toUpperCase()} &bull; By {tx.created_by}
+                      </div>
+                    </div>
+
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                      <div style={{ textAlign: "right" }}>
+                        <div style={{ fontSize: "14px", fontWeight: 900, color: tx.entry_type === "udhaar" ? "#dc2626" : "#15803d" }}>
+                          {tx.entry_type === "udhaar" ? "+" : "-"}
+                          {currencySymbol}
+                          {tx.amount.toLocaleString()}
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#64748b" }}>
+                          Bal: {currencySymbol}
+                          {tx.balance_after.toLocaleString()}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTx(tx)}
+                        style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", padding: "4px" }}
+                        title="Delete Entry"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -1008,372 +1326,6 @@ export default function KhataManager({
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* Quick Entry Modal */}
-      {txModalAccount && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 9990,
-            background: "rgba(15, 23, 42, 0.6)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "16px",
-          }}
-          onClick={() => setTxModalAccount(null)}
-        >
-          <div
-            style={{
-              width: "100%",
-              maxWidth: "430px",
-              background: "#ffffff",
-              borderRadius: "8px",
-              padding: "22px",
-              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 900, color: "#0f172a" }}>
-                  {txModalAccount.customer_name}
-                </h2>
-                <div style={{ fontSize: "12px", color: "#64748b" }}>
-                  Current Balance:{" "}
-                  <b>
-                    {currencySymbol}
-                    {txModalAccount.current_balance.toLocaleString()}
-                  </b>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTxModalAccount(null)}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "#64748b" }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "6px", marginBottom: "14px" }}>
-              {(
-                [
-                  { id: "udhaar", label: "+ Udhaar", color: "#dc2626", bg: "#fef2f2" },
-                  { id: "payment", label: "- Payment", color: "#15803d", bg: "#f0fdf4" },
-                  { id: "advance", label: "+ Advance", color: "#2563eb", bg: "#eff6ff" },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    setTxType(t.id);
-                    setTxMethod(t.id === "udhaar" ? "credit" : "cash");
-                  }}
-                  style={{
-                    padding: "8px 6px",
-                    borderRadius: "5px",
-                    border: txType === t.id ? `2px solid ${t.color}` : "1px solid #cbd5e1",
-                    background: txType === t.id ? t.bg : "#ffffff",
-                    color: txType === t.id ? t.color : "#475569",
-                    fontSize: "12px",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                  }}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <form onSubmit={handleRecordTx} style={{ display: "grid", gap: "12px" }}>
-              <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>
-                  Amount ({currencySymbol.trim()}) *
-                </label>
-                <input
-                  required
-                  type="number"
-                  min="1"
-                  step="any"
-                  autoFocus
-                  value={txAmount}
-                  onChange={(e) => setTxAmount(e.target.value)}
-                  placeholder="e.g. 1500"
-                  style={{ width: "100%", padding: "10px 12px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "16px", fontWeight: 800 }}
-                />
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>
-                    Payment Method
-                  </label>
-                  <select
-                    value={txMethod}
-                    onChange={(e) => setTxMethod(e.target.value as any)}
-                    style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
-                  >
-                    <option value="cash">Cash</option>
-                    <option value="jazzcash">JazzCash</option>
-                    <option value="easypaisa">EasyPaisa</option>
-                    <option value="bank">Bank Transfer</option>
-                    <option value="online">Online</option>
-                    <option value="credit">On Credit (Udhaar)</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>
-                    Order # (Optional)
-                  </label>
-                  <input
-                    value={txOrderRef}
-                    onChange={(e) => setTxOrderRef(e.target.value)}
-                    placeholder="#1045"
-                    style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>
-                  Note / Item Details
-                </label>
-                <input
-                  value={txNote}
-                  onChange={(e) => setTxNote(e.target.value)}
-                  placeholder="e.g. 2 Large Pizza + 1.5L Drink"
-                  style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isPending}
-                style={{
-                  padding: "11px",
-                  borderRadius: "5px",
-                  border: "none",
-                  background: txType === "udhaar" ? "#dc2626" : "#15803d",
-                  color: "#ffffff",
-                  fontSize: "13.5px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                  marginTop: "4px",
-                }}
-              >
-                {isPending
-                  ? "Saving..."
-                  : txType === "udhaar"
-                  ? "Save Udhaar Entry"
-                  : txType === "advance"
-                  ? "Add Prepaid Wallet Deposit"
-                  : "Record Payment Received"}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Full Ledger Modal */}
-      {ledgerAccount && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 9990,
-            background: "rgba(15, 23, 42, 0.65)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "16px",
-          }}
-          onClick={() => setLedgerAccount(null)}
-        >
-          <div
-            style={{
-              width: "100%",
-              maxWidth: "740px",
-              maxHeight: "88vh",
-              background: "#ffffff",
-              borderRadius: "8px",
-              display: "flex",
-              flexDirection: "column",
-              overflow: "hidden",
-              boxShadow: "0 20px 50px rgba(0,0,0,0.35)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
-              style={{
-                padding: "16px 20px",
-                borderBottom: "1px solid #e2e8f0",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "12px",
-                flexWrap: "wrap",
-              }}
-            >
-              <div>
-                <h2 style={{ margin: 0, fontSize: "17px", fontWeight: 900, color: "#0f172a" }}>
-                  {ledgerAccount.customer_name} — Khata Ledger
-                </h2>
-                <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-                  {ledgerAccount.customer_phone} &bull; Balance:{" "}
-                  <b style={{ color: ledgerAccount.current_balance > 0 ? "#dc2626" : "#15803d" }}>
-                    {ledgerAccount.current_balance > 0
-                      ? `Due ${currencySymbol}${ledgerAccount.current_balance.toLocaleString()}`
-                      : ledgerAccount.current_balance < 0
-                      ? `Credit ${currencySymbol}${Math.abs(ledgerAccount.current_balance).toLocaleString()}`
-                      : "Settled (0)"}
-                  </b>
-                </div>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <button
-                  type="button"
-                  onClick={handlePrintLedger}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "5px",
-                    padding: "7px 12px",
-                    borderRadius: "5px",
-                    border: "1px solid #cbd5e1",
-                    background: "#f8fafc",
-                    fontSize: "12px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  <Printer size={14} /> Print
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSendWhatsApp(ledgerAccount)}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "5px",
-                    padding: "7px 12px",
-                    borderRadius: "5px",
-                    border: "none",
-                    background: "#25d366",
-                    color: "#ffffff",
-                    fontSize: "12px",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                  }}
-                >
-                  <MessageSquare size={14} /> WhatsApp
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLedgerAccount(null)}
-                  style={{ background: "none", border: "none", cursor: "pointer", color: "#64748b", padding: "4px" }}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            </div>
-
-            <div style={{ padding: "14px 20px", overflowY: "auto", flex: 1 }}>
-              {ledgerLoading ? (
-                <div style={{ padding: "36px", textAlign: "center", color: "#64748b", fontSize: "13px" }}>
-                  Loading ledger entries...
-                </div>
-              ) : ledgerRows.length === 0 ? (
-                <div style={{ padding: "36px", textAlign: "center", color: "#64748b", fontSize: "13px" }}>
-                  No transactions recorded yet.
-                </div>
-              ) : (
-                <div style={{ display: "grid", gap: "8px" }}>
-                  {ledgerRows.map((tx) => (
-                    <div
-                      key={tx.id}
-                      style={{
-                        border: "1px solid #e2e8f0",
-                        borderRadius: "5px",
-                        padding: "10px 12px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: "10px",
-                      }}
-                    >
-                      <div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
-                          <span
-                            style={{
-                              fontSize: "10.5px",
-                              fontWeight: 800,
-                              padding: "2px 6px",
-                              borderRadius: "4px",
-                              textTransform: "uppercase",
-                              background: tx.entry_type === "udhaar" ? "#fef2f2" : "#f0fdf4",
-                              color: tx.entry_type === "udhaar" ? "#dc2626" : "#15803d",
-                            }}
-                          >
-                            {tx.entry_type}
-                          </span>
-                          <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>
-                            {tx.note || tx.order_reference || "Khata Entry"}
-                          </span>
-                          {tx.order_reference && tx.note && (
-                            <span style={{ fontSize: "11px", color: "#4f46e5", fontWeight: 700 }}>
-                              ({tx.order_reference})
-                            </span>
-                          )}
-                        </div>
-                        <div style={{ fontSize: "11px", color: "#64748b", marginTop: "3px" }}>
-                          {new Date(tx.created_at).toLocaleString("en-PK")} &bull; {tx.payment_method.toUpperCase()} &bull; By {tx.created_by}
-                        </div>
-                      </div>
-
-                      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <div style={{ textAlign: "right" }}>
-                          <div
-                            style={{
-                              fontSize: "14px",
-                              fontWeight: 900,
-                              color: tx.entry_type === "udhaar" ? "#dc2626" : "#15803d",
-                            }}
-                          >
-                            {tx.entry_type === "udhaar" ? "+" : "-"}
-                            {currencySymbol}
-                            {tx.amount.toLocaleString()}
-                          </div>
-                          <div style={{ fontSize: "11px", color: "#64748b" }}>
-                            Bal: {currencySymbol}
-                            {tx.balance_after.toLocaleString()}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteTx(tx)}
-                          style={{
-                            background: "none",
-                            border: "none",
-                            color: "#94a3b8",
-                            cursor: "pointer",
-                            padding: "4px",
-                          }}
-                          title="Delete Entry"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
         </div>
       )}
     </div>

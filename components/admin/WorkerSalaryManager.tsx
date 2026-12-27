@@ -365,11 +365,16 @@ export default function WorkerSalaryManager({
     type: "salary" | "advance" | "bonus" | "deduction",
     suggestedAmount?: number
   ) => {
+    setWorkerModalOpen(false);
+    setHistoryWorker(null);
     setPayModalWorker(w);
     setPayType(type);
     setPayAmount(suggestedAmount && suggestedAmount > 0 ? String(Math.round(suggestedAmount)) : "");
     setPayMethod("cash");
     setPayNote("");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const handleSavePayment = (e: React.FormEvent) => {
@@ -681,6 +686,155 @@ export default function WorkerSalaryManager({
         </div>
       )}
 
+      {/* Inline Pay Salary / Advance / Bonus / Deduction Panel (Inside Page) */}
+      {payModalWorker && (
+        <div
+          style={{
+            background: "#ffffff",
+            border: "2px solid #059669",
+            borderRadius: "6px",
+            padding: "20px",
+            marginBottom: "18px",
+            boxShadow: "0 6px 20px rgba(5, 150, 105, 0.1)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", borderBottom: "1px solid #e2e8f0", paddingBottom: "10px" }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 900, color: "#0f172a" }}>
+                Record Payment — {payModalWorker.worker_name}
+              </h2>
+              <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>Month: {selectedMonth}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPayModalWorker(null)}
+              style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "5px", cursor: "pointer", color: "#475569", padding: "5px" }}
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "8px", marginBottom: "14px" }}>
+            {(
+              [
+                { id: "salary", label: "Pay Salary", color: "#059669", bg: "#ecfdf5" },
+                { id: "advance", label: "Advance (Peshgi)", color: "#b45309", bg: "#fffbeb" },
+                { id: "bonus", label: "+ Bonus", color: "#2563eb", bg: "#eff6ff" },
+                { id: "deduction", label: "- Deduction / Cut", color: "#dc2626", bg: "#fef2f2" },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setPayType(t.id)}
+                style={{
+                  padding: "8px",
+                  borderRadius: "5px",
+                  border: payType === t.id ? `2px solid ${t.color}` : "1px solid #cbd5e1",
+                  background: payType === t.id ? t.bg : "#ffffff",
+                  color: payType === t.id ? t.color : "#475569",
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSavePayment} style={{ display: "grid", gap: "12px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>Amount ({currencySymbol.trim()}) *</label>
+                <input required type="number" min="1" step="any" autoFocus value={payAmount} onChange={(e) => setPayAmount(e.target.value)} placeholder="e.g. 5000" style={{ width: "100%", padding: "9px 12px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "15px", fontWeight: 800 }} />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>Payment Method</label>
+                <select value={payMethod} onChange={(e) => setPayMethod(e.target.value as any)} style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px", background: "#ffffff" }}>
+                  <option value="cash">Cash</option>
+                  <option value="jazzcash">JazzCash</option>
+                  <option value="easypaisa">EasyPaisa</option>
+                  <option value="bank">Bank Transfer</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>Note</label>
+                <input value={payNote} onChange={(e) => setPayNote(e.target.value)} placeholder="Optional note..." style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
+              </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <button type="button" onClick={() => setPayModalWorker(null)} style={{ padding: "9px 16px", borderRadius: "5px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}>
+                Cancel
+              </button>
+              <button type="submit" disabled={isPending} style={{ padding: "9px 20px", borderRadius: "5px", border: "none", background: "#059669", color: "#ffffff", fontSize: "13px", fontWeight: 800, cursor: "pointer" }}>
+                {isPending ? "Saving..." : "Record Entry"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Inline Entries History Panel (Inside Page) */}
+      {historyWorker && (
+        <div
+          style={{
+            background: "#ffffff",
+            border: "2px solid #0f172a",
+            borderRadius: "6px",
+            marginBottom: "18px",
+            overflow: "hidden",
+            boxShadow: "0 6px 20px rgba(15, 23, 42, 0.08)",
+          }}
+        >
+          <div style={{ padding: "14px 18px", borderBottom: "1px solid #e2e8f0", background: "#f8fafc", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 900, color: "#0f172a" }}>
+              {historyWorker.worker_name} — Salary &amp; Advance Entries ({selectedMonth})
+            </h2>
+            <button
+              type="button"
+              onClick={() => setHistoryWorker(null)}
+              style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "5px", cursor: "pointer", color: "#475569", padding: "5px" }}
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <div style={{ padding: "14px 18px", maxHeight: "360px", overflowY: "auto", display: "grid", gap: "8px" }}>
+            {payments.filter((p) => p.worker_id === historyWorker.id).length === 0 ? (
+              <div style={{ textAlign: "center", padding: "24px", color: "#64748b", fontSize: "13px" }}>
+                No salary, advance, or bonus entries in {selectedMonth}.
+              </div>
+            ) : (
+              payments
+                .filter((p) => p.worker_id === historyWorker.id)
+                .map((p) => (
+                  <div key={p.id} style={{ border: "1px solid #e2e8f0", borderRadius: "5px", padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <span style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", padding: "2px 6px", borderRadius: "4px", background: "#f1f5f9", marginRight: "8px" }}>
+                        {p.entry_type}
+                      </span>
+                      <span style={{ fontSize: "12.5px", fontWeight: 700 }}>{p.note || p.payment_method.toUpperCase()}</span>
+                      <div style={{ fontSize: "11px", color: "#64748b", marginTop: "3px" }}>
+                        {new Date(p.paid_at).toLocaleString("en-PK")} &bull; By {p.paid_by}
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <span style={{ fontSize: "14px", fontWeight: 900 }}>
+                        {currencySymbol}
+                        {p.amount.toLocaleString()}
+                      </span>
+                      <button type="button" onClick={() => handleDeletePayment(p)} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer" }}>
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))
+            )}
+          </div>
+        </div>
+      )}
+
       {/* KPI Cards */}
       <div
         style={{
@@ -942,7 +1096,12 @@ export default function WorkerSalaryManager({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setHistoryWorker(row.worker)}
+                    onClick={() => {
+                      setWorkerModalOpen(false);
+                      setPayModalWorker(null);
+                      setHistoryWorker(row.worker);
+                      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
                     style={{
                       display: "inline-flex",
                       alignItems: "center",
@@ -1188,136 +1347,6 @@ export default function WorkerSalaryManager({
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      )}
-
-      {/* Pay Salary / Advance / Bonus / Deduction Modal */}
-      {payModalWorker && (
-        <div
-          style={{ position: "fixed", inset: 0, zIndex: 9990, background: "rgba(15, 23, 42, 0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" }}
-          onClick={() => setPayModalWorker(null)}
-        >
-          <div
-            style={{ width: "100%", maxWidth: "430px", background: "#ffffff", borderRadius: "8px", padding: "22px", boxShadow: "0 20px 50px rgba(0,0,0,0.3)" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 900, color: "#0f172a" }}>{payModalWorker.worker_name}</h2>
-                <div style={{ fontSize: "12px", color: "#64748b" }}>Month: {selectedMonth}</div>
-              </div>
-              <button type="button" onClick={() => setPayModalWorker(null)} style={{ background: "none", border: "none", cursor: "pointer" }}>
-                <X size={18} />
-              </button>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", marginBottom: "14px" }}>
-              {(
-                [
-                  { id: "salary", label: "Pay Salary", color: "#059669", bg: "#ecfdf5" },
-                  { id: "advance", label: "Advance (Peshgi)", color: "#b45309", bg: "#fffbeb" },
-                  { id: "bonus", label: "+ Bonus", color: "#2563eb", bg: "#eff6ff" },
-                  { id: "deduction", label: "- Deduction / Cut", color: "#dc2626", bg: "#fef2f2" },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setPayType(t.id)}
-                  style={{
-                    padding: "8px",
-                    borderRadius: "5px",
-                    border: payType === t.id ? `2px solid ${t.color}` : "1px solid #cbd5e1",
-                    background: payType === t.id ? t.bg : "#ffffff",
-                    color: payType === t.id ? t.color : "#475569",
-                    fontSize: "12px",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                  }}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <form onSubmit={handleSavePayment} style={{ display: "grid", gap: "12px" }}>
-              <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>Amount ({currencySymbol.trim()}) *</label>
-                <input required type="number" min="1" step="any" autoFocus value={payAmount} onChange={(e) => setPayAmount(e.target.value)} placeholder="e.g. 5000" style={{ width: "100%", padding: "10px 12px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "16px", fontWeight: 800 }} />
-              </div>
-              <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>Payment Method</label>
-                <select value={payMethod} onChange={(e) => setPayMethod(e.target.value as any)} style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}>
-                  <option value="cash">Cash</option>
-                  <option value="jazzcash">JazzCash</option>
-                  <option value="easypaisa">EasyPaisa</option>
-                  <option value="bank">Bank Transfer</option>
-                </select>
-              </div>
-              <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>Note</label>
-                <input value={payNote} onChange={(e) => setPayNote(e.target.value)} placeholder="Optional note..." style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
-              </div>
-
-              <button type="submit" disabled={isPending} style={{ padding: "11px", borderRadius: "5px", border: "none", background: "#059669", color: "#ffffff", fontSize: "13.5px", fontWeight: 800, cursor: "pointer" }}>
-                {isPending ? "Saving..." : "Record Entry"}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Entries History Modal */}
-      {historyWorker && (
-        <div
-          style={{ position: "fixed", inset: 0, zIndex: 9990, background: "rgba(15, 23, 42, 0.65)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" }}
-          onClick={() => setHistoryWorker(null)}
-        >
-          <div
-            style={{ width: "100%", maxWidth: "560px", maxHeight: "82vh", background: "#ffffff", borderRadius: "8px", display: "flex", flexDirection: "column", overflow: "hidden" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ padding: "15px 18px", borderBottom: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 900 }}>
-                {historyWorker.worker_name} — Entries ({selectedMonth})
-              </h2>
-              <button type="button" onClick={() => setHistoryWorker(null)} style={{ background: "none", border: "none", cursor: "pointer" }}>
-                <X size={18} />
-              </button>
-            </div>
-            <div style={{ padding: "14px 18px", overflowY: "auto", display: "grid", gap: "8px" }}>
-              {payments.filter((p) => p.worker_id === historyWorker.id).length === 0 ? (
-                <div style={{ textAlign: "center", padding: "28px", color: "#64748b", fontSize: "13px" }}>
-                  No salary, advance, or bonus entries in {selectedMonth}.
-                </div>
-              ) : (
-                payments
-                  .filter((p) => p.worker_id === historyWorker.id)
-                  .map((p) => (
-                    <div key={p.id} style={{ border: "1px solid #e2e8f0", borderRadius: "5px", padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <div>
-                        <span style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", padding: "2px 6px", borderRadius: "4px", background: "#f1f5f9", marginRight: "8px" }}>
-                          {p.entry_type}
-                        </span>
-                        <span style={{ fontSize: "12.5px", fontWeight: 700 }}>{p.note || p.payment_method.toUpperCase()}</span>
-                        <div style={{ fontSize: "11px", color: "#64748b", marginTop: "3px" }}>
-                          {new Date(p.paid_at).toLocaleString("en-PK")} &bull; By {p.paid_by}
-                        </div>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                        <span style={{ fontSize: "14px", fontWeight: 900 }}>
-                          {currencySymbol}
-                          {p.amount.toLocaleString()}
-                        </span>
-                        <button type="button" onClick={() => handleDeletePayment(p)} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer" }}>
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))
-              )}
-            </div>
           </div>
         </div>
       )}
