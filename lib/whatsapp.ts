@@ -59,6 +59,83 @@ export function formatWhatsAppPhone(rawPhone: string): string {
 }
 
 /**
+ * Send any plain-text WhatsApp message using a shop's configured SoleWhat session.
+ * Automatically falls back to the platform master API key if the shop key returns 401/403.
+ */
+export async function sendShopWhatsAppText(params: {
+  shopId?: number | null;
+  phone: string;
+  text: string;
+}): Promise<{ success: boolean; error?: string; waMeUrl?: string }> {
+  const formattedPhone = formatWhatsAppPhone(params.phone || "");
+  if (!formattedPhone || formattedPhone.length < 10) {
+    return { success: false, error: "Invalid phone number format." };
+  }
+
+  const waMeUrl = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(params.text)}`;
+
+  try {
+    const config = await getShopWhatsAppCredentials(params.shopId);
+    if (!config.sessionId) {
+      return {
+        success: false,
+        error: `WhatsApp session connected nahi hai (${config.shopName}).`,
+        waMeUrl,
+      };
+    }
+
+    const rawGatewayUrl = (process.env.WHATSAPP_GATEWAY_URL || "").trim();
+    const gatewayBaseUrl = (
+      rawGatewayUrl &&
+      !rawGatewayUrl.includes("solewhat-production.up.railway.app") &&
+      !rawGatewayUrl.includes("railway.app")
+        ? rawGatewayUrl
+        : "https://wa.solewhat.store"
+    ).replace(/\/+$/, "");
+
+    const endpoint = `${gatewayBaseUrl}/api/messages/${encodeURIComponent(config.sessionId)}/send`;
+    const masterApiKey =
+      process.env.DEFAULT_WHATSAPP_API_KEY || "wag_8iBNQyfmDmSpZEvF0SsL7rtM2UzNzJ8M";
+
+    const trySend = (apiKey: string) =>
+      fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          to: formattedPhone,
+          text: params.text,
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+
+    let res = await trySend(config.apiKey);
+    if ((res.status === 401 || res.status === 403 || !res.ok) && config.apiKey !== masterApiKey) {
+      res = await trySend(masterApiKey);
+    }
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      return {
+        success: false,
+        error: body?.error || body?.message || `WhatsApp Gateway HTTP ${res.status}`,
+        waMeUrl,
+      };
+    }
+
+    return { success: true, waMeUrl };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || "Failed to connect to WhatsApp Gateway.",
+      waMeUrl,
+    };
+  }
+}
+
+/**
  * Resolve WhatsApp session ID and API key for a given shop.
  * STRICT MULTI-TENANCY: Each shop MUST have its own configured `whatsapp_session_id`.
  * Cached in RAM for instant sub-1ms delivery without Supabase roundtrip on every alert.

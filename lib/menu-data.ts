@@ -249,6 +249,10 @@ export interface ShopSettings {
   cost_system_enabled?: boolean;
   // Excel-style Recipe Cost Calculator Sheet inside Expense Folders
   recipe_cost_sheet_enabled?: boolean;
+  // Customer Digital Khata (Monthly Udhaar / Prepaid Wallet)
+  khata_enabled?: boolean;
+  // Worker Salary & Daily Attendance Management System
+  staff_salary_enabled?: boolean;
 }
 
 export const DEFAULT_SETTINGS: ShopSettings = {
@@ -302,6 +306,8 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   menu2_requested_at: null,
   cost_system_enabled: false,
   recipe_cost_sheet_enabled: false,
+  khata_enabled: false,
+  staff_salary_enabled: false,
 };
 
 export async function fetchShopBySlugOrId(identifier: string | number): Promise<any | null> {
@@ -428,6 +434,8 @@ export async function fetchSettings(shopId?: number | null): Promise<ShopSetting
               membership_card_bg_image: ff.membership_card_bg_image || DEFAULT_SETTINGS.membership_card_bg_image,
               cost_system_enabled: Boolean(ff.cost_system_enabled),
               recipe_cost_sheet_enabled: Boolean(ff.recipe_cost_sheet_enabled),
+              khata_enabled: Boolean(ff.khata_enabled),
+              staff_salary_enabled: Boolean(ff.staff_salary_enabled),
             };
           }
         } catch {
@@ -495,6 +503,8 @@ export async function fetchSettings(shopId?: number | null): Promise<ShopSetting
               membership_card_bg_image: ff.membership_card_bg_image || DEFAULT_SETTINGS.membership_card_bg_image,
               cost_system_enabled: Boolean(ff.cost_system_enabled),
               recipe_cost_sheet_enabled: Boolean(ff.recipe_cost_sheet_enabled),
+              khata_enabled: Boolean(ff.khata_enabled),
+              staff_salary_enabled: Boolean(ff.staff_salary_enabled),
             } as ShopSettings;
           }
         } catch {

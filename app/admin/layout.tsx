@@ -9,6 +9,7 @@ import { ShieldAlert, Store } from "@/components/admin/AdminIcons";
 import { dbCache } from "@/lib/db-cache";
 import { getShopBranding } from "@/lib/shop-branding";
 import { getShopBusinessProfile, BusinessType } from "@/lib/business-config";
+import { fetchSettings } from "@/lib/menu-data";
 
 export const dynamic = "force-dynamic";
 
@@ -218,10 +219,11 @@ export default async function AdminLayout({
     } catch {}
   }
 
-  const [activeContext, branding, businessProfile] = await Promise.all([
+  const [activeContext, branding, businessProfile, shopSettings] = await Promise.all([
     getActiveShopContext(),
     getShopBranding(shopIdNum),
     getShopBusinessProfile(shopIdNum),
+    fetchSettings(shopIdNum),
   ]);
 
   return (
@@ -239,6 +241,8 @@ export default async function AdminLayout({
       canCancelOrders={activeContext.canCancelOrders}
       logoUrl={branding.logo_url}
       businessType={businessProfile.business_type}
+      khataEnabled={Boolean(shopSettings.khata_enabled)}
+      staffSalaryEnabled={Boolean(shopSettings.staff_salary_enabled)}
     >
       {children}
     </AdminShell>

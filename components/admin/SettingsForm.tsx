@@ -88,6 +88,12 @@ export default function SettingsForm({
   const [recipeCostSheetEnabled, setRecipeCostSheetEnabled] = useState<boolean>(
     Boolean(initialSettings.recipe_cost_sheet_enabled)
   );
+  const [khataEnabled, setKhataEnabled] = useState<boolean>(
+    Boolean(initialSettings.khata_enabled)
+  );
+  const [staffSalaryEnabled, setStaffSalaryEnabled] = useState<boolean>(
+    Boolean(initialSettings.staff_salary_enabled)
+  );
 
   const [whatsappSessionId, setWhatsappSessionId] = useState(initialSettings.whatsapp_session_id || "");
   const whatsappApiKey = initialSettings.whatsapp_api_key || "";
@@ -1577,6 +1583,266 @@ export default function SettingsForm({
                 />
               </span>
               <span>{recipeCostSheetEnabled ? "Recipe Sheet ON" : "Recipe Sheet OFF"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ─── CARD 6C: Customer Digital Khata (ON/OFF Toggle) ─── */}
+        <div
+          style={{
+            background: "#ffffff",
+            border: khataEnabled ? "1px solid #6366f1" : "1px solid #cbd5e1",
+            borderRadius: "5px",
+            padding: "18px 20px",
+            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.04)",
+          }}
+        >
+          <input
+            type="hidden"
+            name="khata_enabled"
+            value={khataEnabled ? "true" : "false"}
+          />
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "16px",
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", maxWidth: "620px" }}>
+              <div
+                style={{
+                  width: "40px",
+                  height: "40px",
+                  borderRadius: "6px",
+                  background: khataEnabled ? "#eef2ff" : "#f1f5f9",
+                  color: khataEnabled ? "#4f46e5" : "#64748b",
+                  border: khataEnabled ? "1px solid #c7d2fe" : "1px solid #e2e8f0",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+                  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+                </svg>
+              </div>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <h3 style={{ fontSize: "15px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                    Customer Digital Khata (Udhaar &amp; Prepaid Wallet)
+                  </h3>
+                  <span
+                    style={{
+                      fontSize: "10.5px",
+                      fontWeight: 800,
+                      padding: "2px 8px",
+                      borderRadius: "999px",
+                      background: khataEnabled ? "#e0e7ff" : "#f1f5f9",
+                      color: khataEnabled ? "#4338ca" : "#64748b",
+                      border: khataEnabled ? "1px solid #a5b4fc" : "1px solid #cbd5e1",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.4px",
+                    }}
+                  >
+                    {khataEnabled ? "ON • Active" : "OFF • Hidden"}
+                  </span>
+                </div>
+                <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#64748b", lineHeight: 1.5 }}>
+                  Track monthly <b>Udhaar (Credit)</b> &amp; <b>Prepaid Wallet</b> balances for regular customers, local shops, and offices. Includes full transaction ledger, print statements, and <b>1-click WhatsApp bill reminders</b>. Turn OFF to hide Customer Khata from your sidebar.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setKhataEnabled((prev) => !prev)}
+              role="switch"
+              aria-checked={khataEnabled}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "10px",
+                padding: "8px 14px",
+                borderRadius: "999px",
+                border: khataEnabled ? "1px solid #4f46e5" : "1px solid #cbd5e1",
+                background: khataEnabled ? "#4f46e5" : "#f1f5f9",
+                color: khataEnabled ? "#ffffff" : "#475569",
+                fontSize: "12px",
+                fontWeight: 800,
+                cursor: "pointer",
+                transition: "all 0.2s ease",
+                flexShrink: 0,
+              }}
+            >
+              <span
+                style={{
+                  width: "34px",
+                  height: "18px",
+                  borderRadius: "999px",
+                  background: khataEnabled ? "rgba(255,255,255,0.28)" : "#cbd5e1",
+                  position: "relative",
+                  display: "inline-block",
+                }}
+              >
+                <span
+                  style={{
+                    width: "14px",
+                    height: "14px",
+                    borderRadius: "50%",
+                    background: "#ffffff",
+                    position: "absolute",
+                    top: "2px",
+                    left: khataEnabled ? "18px" : "2px",
+                    transition: "left 0.2s ease",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.2)",
+                  }}
+                />
+              </span>
+              <span>{khataEnabled ? "Khata ON" : "Khata OFF"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ─── CARD 6D: Worker Salary & Attendance (ON/OFF Toggle) ─── */}
+        <div
+          style={{
+            background: "#ffffff",
+            border: staffSalaryEnabled ? "1px solid #10b981" : "1px solid #cbd5e1",
+            borderRadius: "5px",
+            padding: "18px 20px",
+            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.04)",
+          }}
+        >
+          <input
+            type="hidden"
+            name="staff_salary_enabled"
+            value={staffSalaryEnabled ? "true" : "false"}
+          />
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "16px",
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", maxWidth: "620px" }}>
+              <div
+                style={{
+                  width: "40px",
+                  height: "40px",
+                  borderRadius: "6px",
+                  background: staffSalaryEnabled ? "#ecfdf5" : "#f1f5f9",
+                  color: staffSalaryEnabled ? "#059669" : "#64748b",
+                  border: staffSalaryEnabled ? "1px solid #a7f3d0" : "1px solid #e2e8f0",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect width="20" height="14" x="2" y="7" rx="2" ry="2" />
+                  <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                </svg>
+              </div>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <h3 style={{ fontSize: "15px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                    Worker Salary &amp; Attendance System
+                  </h3>
+                  <span
+                    style={{
+                      fontSize: "10.5px",
+                      fontWeight: 800,
+                      padding: "2px 8px",
+                      borderRadius: "999px",
+                      background: staffSalaryEnabled ? "#d1fae5" : "#f1f5f9",
+                      color: staffSalaryEnabled ? "#047857" : "#64748b",
+                      border: staffSalaryEnabled ? "1px solid #6ee7b7" : "1px solid #cbd5e1",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.4px",
+                    }}
+                  >
+                    {staffSalaryEnabled ? "ON • Active" : "OFF • Hidden"}
+                  </span>
+                </div>
+                <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#64748b", lineHeight: 1.5 }}>
+                  Manage monthly &amp; daily worker salaries, daily attendance (Present / Half-Day / Absent / Leave), <b>Peshgi (Advances)</b>, bonuses, deductions, printable salary slips &amp; <b>WhatsApp salary slip sending</b>. Turn OFF to hide Worker Salary from your sidebar.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setStaffSalaryEnabled((prev) => !prev)}
+              role="switch"
+              aria-checked={staffSalaryEnabled}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "10px",
+                padding: "8px 14px",
+                borderRadius: "999px",
+                border: staffSalaryEnabled ? "1px solid #059669" : "1px solid #cbd5e1",
+                background: staffSalaryEnabled ? "#059669" : "#f1f5f9",
+                color: staffSalaryEnabled ? "#ffffff" : "#475569",
+                fontSize: "12px",
+                fontWeight: 800,
+                cursor: "pointer",
+                transition: "all 0.2s ease",
+                flexShrink: 0,
+              }}
+            >
+              <span
+                style={{
+                  width: "34px",
+                  height: "18px",
+                  borderRadius: "999px",
+                  background: staffSalaryEnabled ? "rgba(255,255,255,0.28)" : "#cbd5e1",
+                  position: "relative",
+                  display: "inline-block",
+                }}
+              >
+                <span
+                  style={{
+                    width: "14px",
+                    height: "14px",
+                    borderRadius: "50%",
+                    background: "#ffffff",
+                    position: "absolute",
+                    top: "2px",
+                    left: staffSalaryEnabled ? "18px" : "2px",
+                    transition: "left 0.2s ease",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.2)",
+                  }}
+                />
+              </span>
+              <span>{staffSalaryEnabled ? "Salary ON" : "Salary OFF"}</span>
             </button>
           </div>
         </div>

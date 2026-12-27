@@ -43,6 +43,20 @@ import {
   Bike,
   TrendingUp,
 } from "lucide-react";
+
+const WalletIcon = ({ className, size = 16 }: { className?: string; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+    <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+  </svg>
+);
+
+const BriefcaseIcon = ({ className, size = 16 }: { className?: string; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <rect width="20" height="14" x="2" y="7" rx="2" ry="2" />
+    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+  </svg>
+);
 import NavigationProgressBar from "@/components/admin/NavigationProgressBar";
 import SoleWhatLogo from "@/components/SoleWhatLogo";
 import { BusinessType, BUSINESS_THEMES, BusinessTheme } from "@/lib/business-themes";
@@ -96,6 +110,8 @@ interface AdminShellProps {
   canCancelOrders?: boolean;
   logoUrl?: string | null;
   businessType?: BusinessType;
+  khataEnabled?: boolean;
+  staffSalaryEnabled?: boolean;
 }
 
 interface NavItem {
@@ -256,6 +272,8 @@ export default function AdminShell({
   canCancelOrders = true,
   logoUrl,
   businessType = "fast_food",
+  khataEnabled = false,
+  staffSalaryEnabled = false,
 }: AdminShellProps) {
   const theme: BusinessTheme =
     BUSINESS_THEMES[businessType || "fast_food"] || BUSINESS_THEMES.fast_food;
@@ -276,14 +294,48 @@ export default function AdminShell({
   const isAdmin = userRole === "admin";
 
   // Restrict Finance & Records to Super Admin / Shop Admin only (hidden from sub_admin & staff)
+  // Also conditionally include Customer Khata & Worker Salary only when turned ON in Shop Settings
   const visibleNavGroups: NavGroup[] = useMemo(() => {
     return NAV_GROUPS.filter((group) => {
       if (group.groupTitle === "Finance & Records" && userRole !== "admin") {
         return false;
       }
       return true;
+    }).map((group) => {
+      if (group.groupTitle !== "Finance & Records") return group;
+      const extraItems: NavItem[] = [];
+      if (khataEnabled) {
+        extraItems.push({
+          label: "Customer Khata",
+          href: "/admin/khata",
+          badge: "KHATA",
+          badgeColor: "bg-indigo-600 text-white",
+          icon: WalletIcon,
+        });
+      }
+      if (staffSalaryEnabled) {
+        extraItems.push({
+          label: "Worker Salary",
+          href: "/admin/salary",
+          badge: "PAYROLL",
+          badgeColor: "bg-emerald-600 text-white",
+          icon: BriefcaseIcon,
+        });
+      }
+      if (extraItems.length === 0) return group;
+      // Insert right before "Staff & Sub-Admins"
+      const staffIdx = group.items.findIndex((i) => i.href === "/admin/staff");
+      if (staffIdx === -1) {
+        return { ...group, items: [...group.items, ...extraItems] };
+      }
+      const merged = [
+        ...group.items.slice(0, staffIdx),
+        ...extraItems,
+        ...group.items.slice(staffIdx),
+      ];
+      return { ...group, items: merged };
     });
-  }, [userRole]);
+  }, [userRole, khataEnabled, staffSalaryEnabled]);
 
   const handleRoleSwitch = async (targetRole: "admin" | "sub_admin" | "staff") => {
     setRoleSwitching(true);

@@ -1283,6 +1283,10 @@ export async function updateSettings(
   const cost_system_enabled = formData.get("cost_system_enabled") === "true";
   const hasRecipeCostSheetFlag = formData.has("recipe_cost_sheet_enabled");
   const recipe_cost_sheet_enabled = formData.get("recipe_cost_sheet_enabled") === "true";
+  const hasKhataFlag = formData.has("khata_enabled");
+  const khata_enabled = formData.get("khata_enabled") === "true";
+  const hasStaffSalaryFlag = formData.has("staff_salary_enabled");
+  const staff_salary_enabled = formData.get("staff_salary_enabled") === "true";
 
   let slider_images: any = null;
   const rawSliderImages = formData.get("slider_images") as string;
@@ -1322,7 +1326,7 @@ export async function updateSettings(
   if (activeShop.shopId) {
     // Update branch in public.shops table
     let mergedFeatureFlags: Record<string, any> | undefined = undefined;
-    if (hasCostSystemFlag || hasRecipeCostSheetFlag) {
+    if (hasCostSystemFlag || hasRecipeCostSheetFlag || hasKhataFlag || hasStaffSalaryFlag) {
       const { data: existingShopFlags } = await db
         .from("shops")
         .select("feature_flags")
@@ -1336,6 +1340,8 @@ export async function updateSettings(
         ...prevFlags,
         ...(hasCostSystemFlag ? { cost_system_enabled } : {}),
         ...(hasRecipeCostSheetFlag ? { recipe_cost_sheet_enabled } : {}),
+        ...(hasKhataFlag ? { khata_enabled } : {}),
+        ...(hasStaffSalaryFlag ? { staff_salary_enabled } : {}),
       };
     }
 
@@ -1405,7 +1411,7 @@ export async function updateSettings(
   } else {
     // Update master shop settings
     let mergedMasterFlags: Record<string, any> | undefined = undefined;
-    if (hasCostSystemFlag || hasRecipeCostSheetFlag) {
+    if (hasCostSystemFlag || hasRecipeCostSheetFlag || hasKhataFlag || hasStaffSalaryFlag) {
       const { data: existingMasterFlags } = await db
         .from("shop_settings")
         .select("feature_flags")
@@ -1419,6 +1425,8 @@ export async function updateSettings(
         ...prevFlags,
         ...(hasCostSystemFlag ? { cost_system_enabled } : {}),
         ...(hasRecipeCostSheetFlag ? { recipe_cost_sheet_enabled } : {}),
+        ...(hasKhataFlag ? { khata_enabled } : {}),
+        ...(hasStaffSalaryFlag ? { staff_salary_enabled } : {}),
       };
     }
 
@@ -1479,7 +1487,10 @@ export async function updateSettings(
   }
 
   dbCache.invalidateTag("settings", "shops");
+  revalidatePath("/admin", "layout");
   revalidatePath("/admin/settings");
+  revalidatePath("/admin/khata");
+  revalidatePath("/admin/salary");
   revalidatePath("/admin/products");
   revalidatePath("/admin/expenses");
   revalidatePath("/admin/closing");
