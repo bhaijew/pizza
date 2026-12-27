@@ -241,6 +241,9 @@ export default function WorkerSalaryManager({
     setWNotes("");
     setWLinkedStaffId(staffPreset?.id || null);
     setWorkerModalOpen(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const openEditWorker = (w: WorkerProfile) => {
@@ -254,6 +257,9 @@ export default function WorkerSalaryManager({
     setWNotes(w.notes || "");
     setWLinkedStaffId(w.staff_id);
     setWorkerModalOpen(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const handleSaveWorker = (e: React.FormEvent) => {
@@ -568,14 +574,16 @@ export default function WorkerSalaryManager({
 
           <button
             type="button"
-            onClick={() => openAddWorker()}
+            onClick={() => (workerModalOpen ? setWorkerModalOpen(false) : openAddWorker())}
             style={{
               display: "inline-flex",
               alignItems: "center",
               gap: "6px",
               padding: "9px 16px",
               borderRadius: "5px",
-              background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+              background: workerModalOpen
+                ? "#475569"
+                : "linear-gradient(135deg, #059669 0%, #047857 100%)",
               color: "#ffffff",
               border: "none",
               fontSize: "13px",
@@ -584,11 +592,94 @@ export default function WorkerSalaryManager({
               boxShadow: "0 3px 10px rgba(5, 150, 105, 0.3)",
             }}
           >
-            <Plus size={16} />
-            <span>Add Worker</span>
+            {workerModalOpen ? <X size={16} /> : <Plus size={16} />}
+            <span>{workerModalOpen ? "Close Form" : "Add Worker"}</span>
           </button>
         </div>
       </div>
+
+      {/* Inline Add / Edit Worker Form (Inside Page) */}
+      {workerModalOpen && (
+        <div
+          id="worker-inline-form"
+          style={{
+            background: "#ffffff",
+            border: "2px solid #10b981",
+            borderRadius: "6px",
+            padding: "20px",
+            marginBottom: "18px",
+            boxShadow: "0 6px 20px rgba(5, 150, 105, 0.1)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", borderBottom: "1px solid #e2e8f0", paddingBottom: "10px" }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 900, color: "#0f172a" }}>
+                {editingWorker ? `Edit Worker: ${editingWorker.worker_name}` : "Add New Worker to Payroll"}
+              </h2>
+              <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#64748b" }}>
+                Set worker name, role, WhatsApp number, and monthly/daily salary rate.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setWorkerModalOpen(false)}
+              style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "5px", cursor: "pointer", color: "#475569", padding: "5px" }}
+              title="Close Form"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <form onSubmit={handleSaveWorker} style={{ display: "grid", gap: "12px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>Worker Name *</label>
+                <input required value={wName} onChange={(e) => setWName(e.target.value)} placeholder="e.g. Bilal Ahmed" style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>WhatsApp Phone</label>
+                <input value={wPhone} onChange={(e) => setWPhone(e.target.value)} placeholder="03XX-XXXXXXX" style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>Role / Designation *</label>
+                <input required value={wDesignation} onChange={(e) => setWDesignation(e.target.value)} placeholder="Chef / Rider / Helper" style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "12px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>Salary Type</label>
+                <select value={wSalaryType} onChange={(e) => setWSalaryType(e.target.value as any)} style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px", background: "#ffffff" }}>
+                  <option value="monthly">Monthly</option>
+                  <option value="daily">Daily Wage</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>Base Salary ({currencySymbol.trim()}) *</label>
+                <input required type="number" min="0" value={wBaseSalary} onChange={(e) => setWBaseSalary(e.target.value)} placeholder="35000" style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px", fontWeight: 800 }} />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>Working Days / Month</label>
+                <input type="number" min="1" max="31" value={wWorkingDays} onChange={(e) => setWWorkingDays(e.target.value)} style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>Notes (CNIC / Shift)</label>
+                <input value={wNotes} onChange={(e) => setWNotes(e.target.value)} placeholder="Optional notes..." style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
+              </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "4px" }}>
+              <button type="button" onClick={() => setWorkerModalOpen(false)} style={{ padding: "9px 15px", borderRadius: "5px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}>Cancel</button>
+              <button type="submit" disabled={isPending} style={{ padding: "9px 20px", borderRadius: "5px", border: "none", background: "#059669", color: "#ffffff", fontSize: "13px", fontWeight: 800, cursor: "pointer" }}>
+                {isPending ? "Saving..." : editingWorker ? "Update Worker" : "Save Worker"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div
@@ -1097,77 +1188,6 @@ export default function WorkerSalaryManager({
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      )}
-
-      {/* Add / Edit Worker Modal */}
-      {workerModalOpen && (
-        <div
-          style={{ position: "fixed", inset: 0, zIndex: 9990, background: "rgba(15, 23, 42, 0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" }}
-          onClick={() => setWorkerModalOpen(false)}
-        >
-          <div
-            style={{ width: "100%", maxWidth: "460px", background: "#ffffff", borderRadius: "8px", padding: "22px", boxShadow: "0 20px 50px rgba(0,0,0,0.3)" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-              <h2 style={{ margin: 0, fontSize: "17px", fontWeight: 900, color: "#0f172a" }}>
-                {editingWorker ? "Edit Worker Profile" : "Add Worker to Payroll"}
-              </h2>
-              <button type="button" onClick={() => setWorkerModalOpen(false)} style={{ background: "none", border: "none", cursor: "pointer" }}>
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveWorker} style={{ display: "grid", gap: "12px" }}>
-              <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>Worker Name *</label>
-                <input required value={wName} onChange={(e) => setWName(e.target.value)} placeholder="e.g. Bilal Ahmed" style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>WhatsApp Phone</label>
-                  <input value={wPhone} onChange={(e) => setWPhone(e.target.value)} placeholder="03XX-XXXXXXX" style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>Role / Designation *</label>
-                  <input required value={wDesignation} onChange={(e) => setWDesignation(e.target.value)} placeholder="Chef / Rider / Helper" style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
-                </div>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 90px", gap: "10px" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>Salary Type</label>
-                  <select value={wSalaryType} onChange={(e) => setWSalaryType(e.target.value as any)} style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}>
-                    <option value="monthly">Monthly</option>
-                    <option value="daily">Daily Wage</option>
-                    <option value="weekly">Weekly</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>Base Salary ({currencySymbol.trim()}) *</label>
-                  <input required type="number" min="0" value={wBaseSalary} onChange={(e) => setWBaseSalary(e.target.value)} placeholder="35000" style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px", fontWeight: 800 }} />
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>Days/Mo</label>
-                  <input type="number" min="1" max="31" value={wWorkingDays} onChange={(e) => setWWorkingDays(e.target.value)} style={{ width: "100%", padding: "9px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>Notes (CNIC / Shift)</label>
-                <input value={wNotes} onChange={(e) => setWNotes(e.target.value)} placeholder="Optional notes..." style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "6px" }}>
-                <button type="button" onClick={() => setWorkerModalOpen(false)} style={{ padding: "9px 15px", borderRadius: "5px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}>Cancel</button>
-                <button type="submit" disabled={isPending} style={{ padding: "9px 18px", borderRadius: "5px", border: "none", background: "#059669", color: "#ffffff", fontSize: "13px", fontWeight: 800, cursor: "pointer" }}>
-                  {isPending ? "Saving..." : "Save Worker"}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}

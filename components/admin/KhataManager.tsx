@@ -151,6 +151,9 @@ export default function KhataManager({
     setFormOpeningBal("0");
     setFormNotes(acc.notes || "");
     setAccountModalOpen(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const handleSaveAccount = (e: React.FormEvent) => {
@@ -436,14 +439,16 @@ export default function KhataManager({
 
         <button
           type="button"
-          onClick={openCreateAccount}
+          onClick={() => (accountModalOpen ? setAccountModalOpen(false) : openCreateAccount())}
           style={{
             display: "inline-flex",
             alignItems: "center",
             gap: "7px",
             padding: "10px 18px",
             borderRadius: "5px",
-            background: "linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)",
+            background: accountModalOpen
+              ? "#475569"
+              : "linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)",
             color: "#ffffff",
             border: "none",
             fontSize: "13px",
@@ -452,10 +457,149 @@ export default function KhataManager({
             boxShadow: "0 3px 10px rgba(79, 70, 229, 0.3)",
           }}
         >
-          <Plus size={16} />
-          <span>Add Khata Customer</span>
+          {accountModalOpen ? <X size={16} /> : <Plus size={16} />}
+          <span>{accountModalOpen ? "Close Form" : "Add Khata Customer"}</span>
         </button>
       </div>
+
+      {/* Inline Add / Edit Customer Form (Inside Page) */}
+      {accountModalOpen && (
+        <div
+          id="khata-inline-form"
+          style={{
+            background: "#ffffff",
+            border: "2px solid #6366f1",
+            borderRadius: "6px",
+            padding: "20px",
+            marginBottom: "18px",
+            boxShadow: "0 6px 20px rgba(79, 70, 229, 0.1)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", borderBottom: "1px solid #e2e8f0", paddingBottom: "10px" }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 900, color: "#0f172a" }}>
+                {editingAccount ? `Edit Khata Customer: ${editingAccount.customer_name}` : "New Regular / Office Khata Customer"}
+              </h2>
+              <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#64748b" }}>
+                Enter customer details below to open their digital udhaar or prepaid wallet account.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAccountModalOpen(false)}
+              style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "5px", cursor: "pointer", color: "#475569", padding: "5px" }}
+              title="Close Form"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <form onSubmit={handleSaveAccount} style={{ display: "grid", gap: "12px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "12px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>
+                  Customer / Office Name *
+                </label>
+                <input
+                  required
+                  value={formName}
+                  onChange={(e) => setFormName(e.target.value)}
+                  placeholder="e.g. Umar Mobile Shop / Ali Raza"
+                  style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>
+                  WhatsApp Phone *
+                </label>
+                <input
+                  required
+                  value={formPhone}
+                  onChange={(e) => setFormPhone(e.target.value)}
+                  placeholder="03XX-XXXXXXX"
+                  style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>
+                  Account Type
+                </label>
+                <select
+                  value={formType}
+                  onChange={(e) => setFormType(e.target.value as any)}
+                  style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px", background: "#ffffff" }}
+                >
+                  {CUSTOMER_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>
+                  Credit Limit (0 = No Limit)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formCreditLimit}
+                  onChange={(e) => setFormCreditLimit(e.target.value)}
+                  style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+                />
+              </div>
+
+              {!editingAccount && (
+                <div>
+                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>
+                    Opening Balance (+Udhaar / -Advance)
+                  </label>
+                  <input
+                    type="number"
+                    value={formOpeningBal}
+                    onChange={(e) => setFormOpeningBal(e.target.value)}
+                    style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+                  />
+                </div>
+              )}
+
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px", color: "#0f172a" }}>
+                  Notes / Shop Address
+                </label>
+                <input
+                  value={formNotes}
+                  onChange={(e) => setFormNotes(e.target.value)}
+                  placeholder="Optional reference..."
+                  style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "4px" }}>
+              <button
+                type="button"
+                onClick={() => setAccountModalOpen(false)}
+                style={{ padding: "9px 16px", borderRadius: "5px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                style={{ padding: "9px 20px", borderRadius: "5px", border: "none", background: "#4f46e5", color: "#ffffff", fontSize: "13px", fontWeight: 800, cursor: "pointer" }}
+              >
+                {isPending ? "Saving..." : editingAccount ? "Update Customer" : "Save Khata Customer"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div
@@ -864,151 +1008,6 @@ export default function KhataManager({
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* Add / Edit Customer Modal */}
-      {accountModalOpen && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 9990,
-            background: "rgba(15, 23, 42, 0.6)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "16px",
-          }}
-          onClick={() => setAccountModalOpen(false)}
-        >
-          <div
-            style={{
-              width: "100%",
-              maxWidth: "460px",
-              background: "#ffffff",
-              borderRadius: "8px",
-              padding: "22px",
-              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-              <h2 style={{ margin: 0, fontSize: "17px", fontWeight: 900, color: "#0f172a" }}>
-                {editingAccount ? "Edit Khata Customer" : "Add New Khata Customer"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setAccountModalOpen(false)}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "#64748b" }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveAccount} style={{ display: "grid", gap: "12px" }}>
-              <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>
-                  Customer / Office Name *
-                </label>
-                <input
-                  required
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  placeholder="e.g. Umar Mobile Shop / Ali Raza"
-                  style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
-                />
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>
-                    WhatsApp Phone *
-                  </label>
-                  <input
-                    required
-                    value={formPhone}
-                    onChange={(e) => setFormPhone(e.target.value)}
-                    placeholder="03XX-XXXXXXX"
-                    style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>
-                    Account Type
-                  </label>
-                  <select
-                    value={formType}
-                    onChange={(e) => setFormType(e.target.value as any)}
-                    style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
-                  >
-                    {CUSTOMER_TYPES.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: editingAccount ? "1fr" : "1fr 1fr", gap: "10px" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>
-                    Credit Limit (0 = No Limit)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={formCreditLimit}
-                    onChange={(e) => setFormCreditLimit(e.target.value)}
-                    style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
-                  />
-                </div>
-                {!editingAccount && (
-                  <div>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>
-                      Opening Balance (+Udhaar / -Credit)
-                    </label>
-                    <input
-                      type="number"
-                      value={formOpeningBal}
-                      onChange={(e) => setFormOpeningBal(e.target.value)}
-                      style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>
-                  Notes / Shop Address
-                </label>
-                <input
-                  value={formNotes}
-                  onChange={(e) => setFormNotes(e.target.value)}
-                  placeholder="Optional reference..."
-                  style={{ width: "100%", padding: "9px 11px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px" }}
-                />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "6px" }}>
-                <button
-                  type="button"
-                  onClick={() => setAccountModalOpen(false)}
-                  style={{ padding: "9px 16px", borderRadius: "5px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  style={{ padding: "9px 18px", borderRadius: "5px", border: "none", background: "#4f46e5", color: "#ffffff", fontSize: "13px", fontWeight: 800, cursor: "pointer" }}
-                >
-                  {isPending ? "Saving..." : editingAccount ? "Update Customer" : "Save Customer"}
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
 
